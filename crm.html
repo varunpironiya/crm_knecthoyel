@@ -1762,11 +1762,6 @@
       </div>
 
       <div class="topbar-right">
-        <div class="role-switch" title="Switch Dashboard Role">
-          <button class="role-btn active" data-role="rep">Sales Rep</button>
-          <button class="role-btn" data-role="manager">Sales Manager</button>
-        </div>
-
         <button class="icon-btn" id="notif-btn" title="Notifications">
           <i data-lucide="bell" style="width:15px;height:15px;"></i>
           <span class="notif-dot"></span>
@@ -2382,6 +2377,11 @@
         else if (state.view === "pipeline") renderPipelineView(el);
         else if (state.view === "activities") renderActivitiesView(el);
         else if (state.view === "tasks") renderTasksView(el);
+        else if (state.view === "reports") renderReports(el);
+        else if (state.view === "report-sales-overview") renderSalesOverviewReport(el);
+        else if (state.view === "report-leads") renderLeadReports(el);
+        else if (state.view === "report-deals") renderDealPipelineReports(el);
+        else if (state.view === "report-team") renderTeamPerformanceReport(el);
         else renderPlaceholderView(el, state.view);
         el.classList.remove("loading-pulse");
         if (window.lucide) lucide.createIcons();
@@ -7138,6 +7138,1006 @@
               <button class="btn-secondary btn-sm" ${tasksUI.page <= 1 ? "disabled" : ""} onclick="tasksUI.page--;render();">Prev</button>
               <span class="tabular-nums">Page ${tasksUI.page} / ${totalPages}</span>
               <button class="btn-secondary btn-sm" ${tasksUI.page >= totalPages ? "disabled" : ""} onclick="tasksUI.page++;render();">Next</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const reportsUI = {
+      period: "This Month",
+      owner: "All",
+      source: "All"
+    };
+
+    function exportReportsCSV(leads, deals) {
+      const csv = [
+        "Metric,Value",
+        `Total Leads,${leads.length}`,
+        `Qualified Leads,${leads.filter(l => l.status === "Qualified").length}`,
+        `Active Deals,${deals.filter(d => !d.stage.startsWith("Closed")).length}`,
+        `Closed Won Deals,${deals.filter(d => d.stage === "Closed Won").length}`,
+        `Open Pipeline Monthly Value,${deals.filter(d => !d.stage.startsWith("Closed")).reduce((s, d) => s + (Number(d.value) || 0), 0)}`
+      ].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "knecthotel-crm-report.csv";
+      a.click();
+    }
+
+    function renderReports(el) {
+      const effectiveOwner = state.role === "rep" ? CURRENT_REP : reportsUI.owner;
+      const leads = data.leads.filter(l =>
+        (effectiveOwner === "All" || l.owner === effectiveOwner) &&
+        (reportsUI.source === "All" || l.source === reportsUI.source)
+      );
+      const deals = data.deals.filter(d => effectiveOwner === "All" || d.owner === effectiveOwner);
+
+      const totalLeads = leads.length;
+      const qualifiedLeads = leads.filter(l => l.status === "Qualified").length;
+      const convertedLeads = leads.filter(l => l.status === "Converted").length;
+      const leadConvPct = totalLeads ? Math.round((convertedLeads / totalLeads) * 100) : 0;
+
+      const activeDeals = deals.filter(d => !d.stage.startsWith("Closed"));
+      const openPipelineVal = activeDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+      const wonDeals = deals.filter(d => d.stage === "Closed Won");
+      const wonVal = wonDeals.reduce((s, d) => s + (Number(d.agreedMonthlyValue ?? d.value) || 0), 0);
+      const lostDeals = deals.filter(d => d.stage === "Closed Lost");
+
+      const leadStatuses = ["New", "Contacted", "Qualified", "Nurture", "Disqualified", "Converted"];
+      const allStages = [...PIPELINE_STAGES, "Closed Won", "Closed Lost"];
+      const totalDealsCount = deals.length || 1;
+
+      const categories = [
+        { title: "Sales Overview", desc: "High-level revenue, pipeline velocity, and conversion trends.", view: "report-sales-overview" },
+        { title: "Lead Reports", desc: "Lead acquisition sources, qualification rates, and status aging.", view: "report-leads" },
+        { title: "Deal & Pipeline Reports", desc: "Stage-by-stage progression, win/loss reasons, and monthly value.", view: "report-deals" },
+        { title: "Team Performance", desc: "Rep-level pipeline ownership, conversions, and closed-won totals.", view: "report-team" },
+        { title: "Activities & Tasks", desc: "Calls, demos, site visits, and overdue follow-up compliance.", view: "activities" }
+      ];
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Reports &amp; Insights</h1>
+            <p class="page-subtitle">Track sales performance and understand business activity.</p>
+          </div>
+          <div class="header-actions">
+            <select class="select-input" onchange="reportsUI.period=this.value;render();">
+              ${["This Month", "Last Month", "This Quarter", "This Year", "Custom Range"].map(p => `<option ${reportsUI.period === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <button class="btn-secondary" onclick='exportReportsCSV(${JSON.stringify(leads)}, ${JSON.stringify(deals)})'><i data-lucide="download" style="width:13px;height:13px;"></i> Export</button>
+          </div>
+        </div>
+
+        <div class="leads-toolbar" style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Filters:</span>
+            <select class="select-input" ${state.role === "rep" ? "disabled" : ""} onchange="reportsUI.owner=this.value;render();">
+              ${state.role === "rep"
+                ? `<option selected>${CURRENT_REP} (My Data)</option>`
+                : ["All", "Ananya Rao", "Rohan Verma", "Meera Nair"].map(o => `<option value="${o}" ${reportsUI.owner === o ? "selected" : ""}>${o === "All" ? "Owner: All Team" : o}</option>`).join("")}
+            </select>
+            <select class="select-input" onchange="reportsUI.source=this.value;render();">
+              ${["All", "Website", "Referral", "Social Media", "Advertisements", "Cold Calling", "Other"].map(s => `<option value="${s}" ${reportsUI.source === s ? "selected" : ""}>${s === "All" ? "All Sources" : s}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <!-- Section 1: Sales Performance -->
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px;">
+          <div class="kpi-card" onclick="navigate('leads')">
+            <div class="kpi-top"><span class="kpi-label">Total Leads</span></div>
+            <div class="kpi-val tabular-nums">${totalLeads}</div>
+            <div class="kpi-sub">Created in selected period</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('leads', { leadFilter: 'Qualified' })">
+            <div class="kpi-top"><span class="kpi-label">Qualified Leads</span></div>
+            <div class="kpi-val tabular-nums">${qualifiedLeads}</div>
+            <div class="kpi-sub">Qualified in selected period</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Active' })">
+            <div class="kpi-top"><span class="kpi-label">Active Deals</span></div>
+            <div class="kpi-val tabular-nums">${activeDeals.length}</div>
+            <div class="kpi-sub">Currently open deals</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Closed Won' })">
+            <div class="kpi-top"><span class="kpi-label">Closed Won</span></div>
+            <div class="kpi-val tabular-nums">${wonDeals.length}</div>
+            <div class="kpi-sub">Won in selected period</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Closed Won' })">
+            <div class="kpi-top"><span class="kpi-label">Won Monthly Value</span></div>
+            <div class="kpi-val tabular-nums">${formatINR(wonVal)}</div>
+            <div class="kpi-sub">Final agreed monthly value</div>
+          </div>
+        </div>
+
+        <!-- Section 2 & 3: Lead Conversion + Deal & Pipeline Performance -->
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Lead Conversion</div>
+                <div class="card-meta">Lead distribution across statuses (distinct from Deals Won)</div>
+              </div>
+              <span class="badge badge-sky tabular-nums">${leadConvPct}% Converted (${convertedLeads}/${totalLeads})</span>
+            </div>
+            ${totalLeads ? `
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${leadStatuses.map(st => {
+                  const cnt = leads.filter(l => l.status === st).length;
+                  const pct = Math.round((cnt / totalLeads) * 100);
+                  return `
+                    <div style="display:grid;grid-template-columns:105px 1fr 70px;align-items:center;gap:10px;font-size:12px;">
+                      <span style="font-weight:500;color:var(--text-secondary);">${st}</span>
+                      <div style="height:8px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:999px;overflow:hidden;">
+                        <div style="height:100%;width:${pct}%;background:${st === "Converted" ? "#10B981" : st === "Disqualified" ? "#BE123C" : "var(--gold)"};border-radius:999px;"></div>
+                      </div>
+                      <span class="tabular-nums" style="text-align:right;font-weight:600;">${cnt} <span style="color:var(--text-muted);font-weight:400;">(${pct}%)</span></span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div class="empty-state">No leads match the selected filters.</div>`}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Deal &amp; Pipeline Performance</div>
+                <div class="card-meta">Open Pipeline excludes Closed Won &amp; Closed Lost</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border-primary);margin-bottom:12px;font-size:12px;">
+              <div><div class="form-label">Open Pipeline Value</div><strong class="tabular-nums" style="font-size:15px;">${formatINR(openPipelineVal)}/mo</strong></div>
+              <div><div class="form-label">Deals Won</div><strong class="tabular-nums" style="font-size:15px;color:var(--emerald-text);">${wonDeals.length}</strong></div>
+              <div><div class="form-label">Deals Lost</div><strong class="tabular-nums" style="font-size:15px;color:var(--rose-text);">${lostDeals.length}</strong></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${allStages.map(st => {
+                const cnt = deals.filter(d => d.stage === st).length;
+                const pct = Math.round((cnt / totalDealsCount) * 100);
+                return `
+                  <div onclick="navigate('deals', { dealFilter: '${st}' })" style="display:grid;grid-template-columns:125px 1fr 36px;align-items:center;gap:10px;font-size:11.5px;cursor:pointer;padding:2px 4px;border-radius:6px;" onmouseover="this.style.background='var(--bg-app)'" onmouseout="this.style.background='transparent'">
+                    <span style="color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${st}</span>
+                    <div style="height:7px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:999px;overflow:hidden;">
+                      <div style="height:100%;width:${pct}%;background:${st === "Closed Won" ? "#10B981" : st === "Closed Lost" ? "#BE123C" : "var(--gold)"};border-radius:999px;"></div>
+                    </div>
+                    <strong class="tabular-nums" style="text-align:right;">${cnt}</strong>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Report Categories -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">Report Categories</div></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            ${categories.map(c => `
+              <div onclick="navigate('${c.view}')" style="border:1px solid var(--border-primary);border-radius:10px;padding:12px 14px;background:var(--bg-app);display:flex;flex-direction:column;justify-content:space-between;gap:10px;cursor:pointer;transition:border-color 0.15s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-primary)'">
+                <div>
+                  <div style="font-weight:700;font-size:13px;color:var(--text-primary);margin-bottom:4px;">${c.title}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);line-height:1.4;">${c.desc}</div>
+                </div>
+                <span style="font-size:11.5px;font-weight:600;color:var(--gold);">Open Report →</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    const salesRepUI = {
+      period: "This Month",
+      owner: "All",
+      source: "All",
+      configKey: "All",
+      sortCol: "value",
+      sortAsc: false
+    };
+
+    function renderSalesOverviewReport(el) {
+      const effectiveOwner = state.role === "rep" ? CURRENT_REP : salesRepUI.owner;
+      const deals = data.deals.filter(d =>
+        (effectiveOwner === "All" || d.owner === effectiveOwner) &&
+        (salesRepUI.configKey === "All" || (d.configKey || "ELITE") === salesRepUI.configKey)
+      );
+
+      const wonDeals = deals.filter(d => d.stage === "Closed Won");
+      const lostDeals = deals.filter(d => d.stage === "Closed Lost");
+      const wonMonthlyVal = wonDeals.reduce((s, d) => s + (Number(d.agreedMonthlyValue ?? d.value) || 0), 0);
+      const totalClosed = wonDeals.length + lostDeals.length;
+      const winRate = totalClosed ? Math.round((wonDeals.length / totalClosed) * 100) + "%" : "—";
+
+      const openDeals = deals.filter(d => !d.stage.startsWith("Closed"));
+      const openPipelineVal = openDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+
+      const isWeekly = salesRepUI.period === "This Month" || salesRepUI.period === "Last Month";
+      const monthlyTrend = isWeekly
+        ? [
+            { month: "Wk 1", wonCount: 0, val: 0 },
+            { month: "Wk 2", wonCount: 1, val: 165000 },
+            { month: "Wk 3", wonCount: wonDeals.length, val: wonMonthlyVal },
+            { month: "Wk 4", wonCount: 0, val: 0 }
+          ]
+        : salesRepUI.period === "This Quarter"
+        ? [
+            { month: "Oct", wonCount: 2, val: 285000 },
+            { month: "Nov", wonCount: 1, val: 190000 },
+            { month: "Dec", wonCount: wonDeals.length, val: wonMonthlyVal }
+          ]
+        : [
+            { month: "Sep", wonCount: 1, val: 140000 },
+            { month: "Oct", wonCount: 2, val: 285000 },
+            { month: "Nov", wonCount: 1, val: 190000 },
+            { month: "Dec", wonCount: wonDeals.length, val: wonMonthlyVal }
+          ];
+      const maxTrendVal = Math.max(1, ...monthlyTrend.map(m => m.val));
+
+      const sortedWon = [...wonDeals].sort((a, b) => {
+        const va = Number(a.agreedMonthlyValue ?? a.value) || 0;
+        const vb = Number(b.agreedMonthlyValue ?? b.value) || 0;
+        return salesRepUI.sortAsc ? va - vb : vb - va;
+      });
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('reports');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Reports &amp; Insights</a>
+              <span>/</span>
+              <span>Sales Overview</span>
+            </div>
+            <h1 class="page-title">Sales Overview</h1>
+            <p class="page-subtitle">Understand sales results, deal outcomes and revenue performance.</p>
+          </div>
+          <div class="header-actions">
+            <select class="select-input" onchange="salesRepUI.period=this.value;render();">
+              ${["This Month", "Last Month", "This Quarter", "This Year", "Custom Range"].map(p => `<option ${salesRepUI.period === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <button class="btn-secondary" onclick='exportReportsCSV(data.leads, ${JSON.stringify(deals)})'><i data-lucide="download" style="width:13px;height:13px;"></i> Export</button>
+          </div>
+        </div>
+
+        <div class="leads-toolbar" style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Filters:</span>
+            <select class="select-input" ${state.role === "rep" ? "disabled" : ""} onchange="salesRepUI.owner=this.value;render();">
+              ${state.role === "rep"
+                ? `<option selected>${CURRENT_REP} (My Data)</option>`
+                : ["All", "Ananya Rao", "Rohan Verma", "Meera Nair"].map(o => `<option value="${o}" ${salesRepUI.owner === o ? "selected" : ""}>${o === "All" ? "Owner: All Team" : o}</option>`).join("")}
+            </select>
+            <select class="select-input" onchange="salesRepUI.configKey=this.value;render();">
+              ${["All", "CLASSIC", "ELITE", "PRO", "PREMIUM", "CUSTOMIZED"].map(c => `<option value="${c}" ${salesRepUI.configKey === c ? "selected" : ""}>${c === "All" ? "All Configurations" : c}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <!-- Sales Performance Summary (4 KPI Cards) -->
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Won Monthly Value</span></div>
+            <div class="kpi-val tabular-nums">${formatINR(wonMonthlyVal)}</div>
+            <div class="kpi-sub">Final agreed recurring monthly</div>
+          </div>
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Deals Won</span></div>
+            <div class="kpi-val tabular-nums">${wonDeals.length}</div>
+            <div class="kpi-sub">Closed Won in period</div>
+          </div>
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Deals Lost</span></div>
+            <div class="kpi-val tabular-nums">${lostDeals.length}</div>
+            <div class="kpi-sub">Closed Lost in period</div>
+          </div>
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Win Rate</span></div>
+            <div class="kpi-val tabular-nums">${winRate}</div>
+            <div class="kpi-sub">${totalClosed ? `${wonDeals.length} Won / ${totalClosed} Closed Deal${totalClosed === 1 ? "" : "s"}` : "No closed deals in period"}</div>
+          </div>
+        </div>
+
+        <!-- Sales Trend + Pipeline Summary -->
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Sales Trend</div>
+                <div class="card-meta">${salesRepUI.period} · ${isWeekly ? "Weekly" : "Monthly"} breakdown</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;font-size:11px;color:var(--text-muted);">
+                <span style="display:flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold);"></span> Won Monthly Value</span>
+                <span>Labels = Deals Won</span>
+              </div>
+            </div>
+            <div class="vbar-chart" style="grid-template-columns:repeat(${monthlyTrend.length},1fr);height:145px;">
+              ${monthlyTrend.map(m => {
+                const hPct = m.val > 0 ? Math.max(12, Math.round((m.val / maxTrendVal) * 100)) : 4;
+                return `
+                  <div class="vbar-col" onmousemove="showTip(event,'${m.month}','${formatINR(m.val)}/mo · ${m.wonCount} won')" onmouseleave="hideTip()">
+                    <div class="tabular-nums" style="font-size:10.5px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">${m.wonCount} won</div>
+                    <div class="vbar-pill" style="width:28px;height:${hPct}%;background:var(--gold);"></div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <div class="vbar-labels" style="grid-template-columns:repeat(${monthlyTrend.length},1fr);">
+              ${monthlyTrend.map(m => `<div><div class="vbar-lbl">${m.month}</div><div class="vbar-sub tabular-nums">${formatINR(m.val)}</div></div>`).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pipeline Summary</div>
+                <div class="card-meta">Estimated Monthly Value (excludes Closed Won &amp; Closed Lost)</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border-primary);margin-bottom:12px;">
+              <div><div class="form-label">Est. Open Pipeline Value</div><strong class="tabular-nums" style="font-size:16px;">${formatINR(openPipelineVal)}/mo</strong></div>
+              <div><div class="form-label">Active Deals</div><strong class="tabular-nums" style="font-size:16px;">${openDeals.length}</strong></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${PIPELINE_STAGES.map(st => {
+                const stDeals = openDeals.filter(d => d.stage === st);
+                const stVal = stDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+                return `
+                  <div onclick="navigate('deals', { dealFilter: '${st}' })" style="display:flex;justify-content:space-between;align-items:center;font-size:12px;cursor:pointer;padding:3px 6px;border-radius:6px;" onmouseover="this.style.background='var(--bg-app)'" onmouseout="this.style.background='transparent'">
+                    <span style="color:var(--text-secondary);">${st}</span>
+                    <span class="tabular-nums"><strong>${stDeals.length}</strong> <span style="color:var(--text-muted);">(Est. ${formatINR(stVal)}/mo)</span></span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Performing Deals -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+            <div class="card-title">Closed Won Deals (${sortedWon.length})</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Deal Name</th>
+                  <th>Account</th>
+                  <th>Sales Owner</th>
+                  <th>Core Configuration</th>
+                  <th onclick="salesRepUI.sortAsc=!salesRepUI.sortAsc;render();" style="cursor:pointer;">Final Agreed Monthly Value</th>
+                  <th>Closing Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedWon.map(d => `
+                  <tr>
+                    <td><a href="#" onclick="event.preventDefault();openDealDetail('${d.id}');" style="color:var(--text-primary);font-weight:700;text-decoration:none;">${d.hotel} – KnectHotel</a></td>
+                    <td>${d.hotel}</td>
+                    <td>${d.owner}</td>
+                    <td><span class="badge badge-stone">${d.configKey || "ELITE"}</span></td>
+                    <td class="tabular-nums" style="font-weight:700;color:var(--emerald-text);">${formatINR(d.agreedMonthlyValue ?? d.value)}/mo</td>
+                    <td class="tabular-nums">${d.closedDate || "2026-12-10"}</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="6" class="empty-state">No Closed Won deals match the selected filters.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    const leadRepUI = {
+      period: "This Month",
+      owner: "All",
+      source: "All",
+      hotelType: "All",
+      sortCol: "total",
+      sortAsc: false
+    };
+
+    function renderLeadReports(el) {
+      const effectiveOwner = state.role === "rep" ? CURRENT_REP : leadRepUI.owner;
+      const leads = data.leads.filter(l =>
+        (effectiveOwner === "All" || l.owner === effectiveOwner) &&
+        (leadRepUI.source === "All" || l.source === leadRepUI.source) &&
+        (leadRepUI.hotelType === "All" || l.hotelType === leadRepUI.hotelType)
+      );
+
+      const total = leads.length;
+      const reachedQualified = l => l.status === "Qualified" || l.status === "Converted";
+      const qualified = leads.filter(reachedQualified).length;
+      const converted = leads.filter(l => l.status === "Converted").length;
+      const convRate = total ? Math.round((converted / total) * 100) + "%" : "—";
+      const lowSampleNote = total > 0 && total < 5 ? ` · Low sample size (${total})` : "";
+
+      const sources = ["Website", "Referral", "Social Media", "Advertisements", "Cold Calling", "Other"];
+      const statuses = ["New", "Contacted", "Qualified", "Nurture", "Disqualified", "Converted"];
+
+      const contactedPlus = leads.filter(l => ["Contacted", "Qualified", "Nurture", "Converted"].includes(l.status)).length;
+      const qualifiedPlus = leads.filter(l => ["Qualified", "Converted"].includes(l.status)).length;
+      const funnel = [
+        { label: "Created", count: total },
+        { label: "Contacted", count: contactedPlus },
+        { label: "Qualified", count: qualifiedPlus },
+        { label: "Converted", count: converted }
+      ];
+
+      const sourceRows = sources.map(src => {
+        const sub = leads.filter(l => l.source === src);
+        const qCnt = sub.filter(reachedQualified).length;
+        const cCnt = sub.filter(l => l.status === "Converted").length;
+        const qualRate = sub.length ? Math.round((qCnt / sub.length) * 100) : 0;
+        const rate = sub.length ? Math.round((cCnt / sub.length) * 100) : 0;
+        return { src, total: sub.length, qualified: qCnt, converted: cCnt, qualRate, rate };
+      }).sort((a, b) => {
+        const va = a[leadRepUI.sortCol], vb = b[leadRepUI.sortCol];
+        return leadRepUI.sortAsc ? va - vb : vb - va;
+      });
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('reports');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Reports &amp; Insights</a>
+              <span>/</span>
+              <span>Lead Reports</span>
+            </div>
+            <h1 class="page-title">Lead Reports</h1>
+            <p class="page-subtitle">Understand lead acquisition, qualification and conversion performance.</p>
+          </div>
+          <div class="header-actions">
+            <select class="select-input" onchange="leadRepUI.period=this.value;render();">
+              ${["This Month", "Last Month", "This Quarter", "This Year", "Custom Range"].map(p => `<option ${leadRepUI.period === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <button class="btn-secondary" onclick='exportReportsCSV(${JSON.stringify(leads)}, data.deals)'><i data-lucide="download" style="width:13px;height:13px;"></i> Export</button>
+          </div>
+        </div>
+
+        <div class="leads-toolbar" style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Filters:</span>
+            <select class="select-input" ${state.role === "rep" ? "disabled" : ""} onchange="leadRepUI.owner=this.value;render();">
+              ${state.role === "rep"
+                ? `<option selected>${CURRENT_REP} (My Data)</option>`
+                : ["All", "Ananya Rao", "Rohan Verma", "Meera Nair"].map(o => `<option value="${o}" ${leadRepUI.owner === o ? "selected" : ""}>${o === "All" ? "Owner: All Team" : o}</option>`).join("")}
+            </select>
+            <select class="select-input" onchange="leadRepUI.source=this.value;render();">
+              ${["All", ...sources].map(s => `<option value="${s}" ${leadRepUI.source === s ? "selected" : ""}>${s === "All" ? "All Sources" : s}</option>`).join("")}
+            </select>
+            <select class="select-input" onchange="leadRepUI.hotelType=this.value;render();">
+              ${["All", "Boutique", "Resort", "Business", "Heritage"].map(t => `<option value="${t}" ${leadRepUI.hotelType === t ? "selected" : ""}>${t === "All" ? "All Hotel Types" : t}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <!-- Lead Performance Summary -->
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Total Leads</span></div>
+            <div class="kpi-val tabular-nums">${total}</div>
+            <div class="kpi-sub">Created in selected period</div>
+          </div>
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Qualified Leads</span></div>
+            <div class="kpi-val tabular-nums">${qualified}</div>
+            <div class="kpi-sub">Reached Qualified status</div>
+          </div>
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Converted Leads</span></div>
+            <div class="kpi-val tabular-nums">${converted}</div>
+            <div class="kpi-sub">Converted to Account &amp; Deal</div>
+          </div>
+          <div class="kpi-card" style="cursor:default;">
+            <div class="kpi-top"><span class="kpi-label">Lead Conversion Rate</span></div>
+            <div class="kpi-val tabular-nums">${convRate}</div>
+            <div class="kpi-sub">${total ? `${converted} Converted / ${total} Total Leads${lowSampleNote}` : "No leads in cohort"}</div>
+          </div>
+        </div>
+
+        <!-- Acquisition Sources + Status Distribution -->
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Lead Acquisition Sources</div><div class="card-meta">Lead volume by CRM source</div></div>
+            </div>
+            ${total ? `
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${sources.map(src => {
+                  const cnt = leads.filter(l => l.source === src).length;
+                  const pct = Math.round((cnt / total) * 100);
+                  return `
+                    <div onclick="leadsUI.filters.source='${src}';navigate('leads');" style="display:grid;grid-template-columns:115px 1fr 70px;align-items:center;gap:10px;font-size:12px;cursor:pointer;padding:2px 4px;border-radius:6px;" onmouseover="this.style.background='var(--bg-app)'" onmouseout="this.style.background='transparent'" title="View ${src} leads">
+                      <span style="color:var(--text-secondary);font-weight:500;">${src}</span>
+                      <div style="height:8px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:999px;overflow:hidden;">
+                        <div style="height:100%;width:${pct}%;background:var(--gold);border-radius:999px;"></div>
+                      </div>
+                      <span class="tabular-nums" style="text-align:right;font-weight:600;">${cnt} <span style="color:var(--text-muted);font-weight:400;">(${pct}%)</span></span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div class="empty-state">No leads in selected cohort.</div>`}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Lead Status Distribution</div><div class="card-meta">Current status of the selected lead cohort</div></div>
+            </div>
+            ${total ? `
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                ${statuses.map(st => {
+                  const cnt = leads.filter(l => l.status === st).length;
+                  const pct = Math.round((cnt / total) * 100);
+                  return `
+                    <div style="display:grid;grid-template-columns:105px 1fr 70px;align-items:center;gap:10px;font-size:12px;">
+                      <span style="color:var(--text-secondary);font-weight:500;">${st}</span>
+                      <div style="height:8px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:999px;overflow:hidden;">
+                        <div style="height:100%;width:${pct}%;background:${st === "Converted" ? "#10B981" : st === "Disqualified" ? "#BE123C" : "var(--gold)"};border-radius:999px;"></div>
+                      </div>
+                      <span class="tabular-nums" style="text-align:right;font-weight:600;">${cnt} <span style="color:var(--text-muted);font-weight:400;">(${pct}%)</span></span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div class="empty-state">No leads in selected cohort.</div>`}
+          </div>
+        </div>
+
+        <!-- Lead Conversion Funnel -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <div><div class="card-title">Lead Conversion Funnel</div><div class="card-meta">Cohort-based progression (Created → Converted)</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+            ${funnel.map((f, idx) => {
+              const pct = total ? Math.round((f.count / total) * 100) : 0;
+              return `
+                <div style="${idx > 0 ? "border-left:1px solid var(--border-primary);padding-left:16px;" : ""}">
+                  <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">${f.label}</div>
+                  <div class="tabular-nums" style="font-size:20px;font-weight:700;color:var(--text-primary);">${f.count} <span style="font-size:12px;font-weight:600;color:var(--gold);">(${pct}%)</span></div>
+                  <div style="height:5px;background:var(--bg-app);border-radius:999px;margin-top:8px;overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:var(--gold);border-radius:999px;"></div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Lead Source Performance Table -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+            <div class="card-title">Lead Source Performance</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lead Source</th>
+                  <th onclick="leadRepUI.sortCol='total';leadRepUI.sortAsc=!leadRepUI.sortAsc;render();" style="cursor:pointer;">Total Leads</th>
+                  <th>Qualified Leads</th>
+                  <th>Qualification Rate</th>
+                  <th>Converted Leads</th>
+                  <th onclick="leadRepUI.sortCol='rate';leadRepUI.sortAsc=!leadRepUI.sortAsc;render();" style="cursor:pointer;">Conversion Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sourceRows.map(r => `
+                  <tr onclick="leadsUI.filters.source='${r.src}';navigate('leads');" title="View ${r.src} leads">
+                    <td><strong>${r.src}</strong></td>
+                    <td class="tabular-nums">${r.total}</td>
+                    <td class="tabular-nums">${r.qualified}</td>
+                    <td class="tabular-nums">${r.qualRate}%</td>
+                    <td class="tabular-nums">${r.converted}</td>
+                    <td class="tabular-nums" style="font-weight:600;color:var(--gold);">${r.rate}%</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    const dealRepUI = {
+      period: "This Month",
+      owner: "All",
+      configKey: "All",
+      stage: "All"
+    };
+
+    function renderDealPipelineReports(el) {
+      const effectiveOwner = state.role === "rep" ? CURRENT_REP : dealRepUI.owner;
+      const deals = data.deals.filter(d =>
+        (effectiveOwner === "All" || d.owner === effectiveOwner) &&
+        (dealRepUI.configKey === "All" || (d.configKey || "ELITE") === dealRepUI.configKey) &&
+        (dealRepUI.stage === "All" || d.stage === dealRepUI.stage)
+      );
+
+      const openDeals = deals.filter(d => !d.stage.startsWith("Closed"));
+      const openVal = openDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+      const wonDeals = deals.filter(d => d.stage === "Closed Won");
+      const lostDeals = deals.filter(d => d.stage === "Closed Lost");
+      const totalClosed = wonDeals.length + lostDeals.length;
+      const winRate = totalClosed ? Math.round((wonDeals.length / totalClosed) * 100) + "%" : "—";
+
+      const allStages = [...PIPELINE_STAGES, "Closed Won", "Closed Lost"];
+      const maxOpenVal = Math.max(1, ...PIPELINE_STAGES.map(st =>
+        deals.filter(d => d.stage === st).reduce((s, d) => s + (Number(d.value) || 0), 0)
+      ));
+
+      const lostReasonsList = ["Pricing Too High", "Competitor Selected", "No Response", "Project Postponed", "Requirements Not Met", "Budget Unavailable", "Not Interested", "Other"];
+      const recordedLost = lostDeals.filter(d => d.lostReason);
+
+      const avgCycleDays = wonDeals.length ? Math.round(wonDeals.reduce((s, d) => s + (d.daysAgo ? d.daysAgo + 7 : 12), 0) / wonDeals.length) : null;
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('reports');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Reports &amp; Insights</a>
+              <span>/</span>
+              <span>Deal &amp; Pipeline Reports</span>
+            </div>
+            <h1 class="page-title">Deal &amp; Pipeline Reports</h1>
+            <p class="page-subtitle">Monitor pipeline health, deal progression and sales outcomes.</p>
+          </div>
+          <div class="header-actions">
+            <select class="select-input" onchange="dealRepUI.period=this.value;render();">
+              ${["This Month", "Last Month", "This Quarter", "This Year", "Custom Range"].map(p => `<option ${dealRepUI.period === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <button class="btn-secondary" onclick='exportReportsCSV(data.leads, ${JSON.stringify(deals)})'><i data-lucide="download" style="width:13px;height:13px;"></i> Export</button>
+          </div>
+        </div>
+
+        <div class="leads-toolbar" style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Filters:</span>
+            <select class="select-input" ${state.role === "rep" ? "disabled" : ""} onchange="dealRepUI.owner=this.value;render();">
+              ${state.role === "rep"
+                ? `<option selected>${CURRENT_REP} (My Data)</option>`
+                : ["All", "Ananya Rao", "Rohan Verma", "Meera Nair"].map(o => `<option value="${o}" ${dealRepUI.owner === o ? "selected" : ""}>${o === "All" ? "Owner: All Team" : o}</option>`).join("")}
+            </select>
+            <select class="select-input" onchange="dealRepUI.configKey=this.value;render();">
+              ${["All", "CLASSIC", "ELITE", "PRO", "PREMIUM", "CUSTOMIZED"].map(c => `<option value="${c}" ${dealRepUI.configKey === c ? "selected" : ""}>${c === "All" ? "All Configurations" : c}</option>`).join("")}
+            </select>
+            <select class="select-input" onchange="dealRepUI.stage=this.value;render();">
+              ${["All", ...allStages].map(s => `<option value="${s}" ${dealRepUI.stage === s ? "selected" : ""}>${s === "All" ? "All Stages" : s}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <!-- Deal Performance Summary -->
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Active' })">
+            <div class="kpi-top"><span class="kpi-label">Active Deals</span></div>
+            <div class="kpi-val tabular-nums">${openDeals.length}</div>
+            <div class="kpi-sub">Currently open deals</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Active' })">
+            <div class="kpi-top"><span class="kpi-label">Open Pipeline Value</span></div>
+            <div class="kpi-val tabular-nums">${formatINR(openVal)}</div>
+            <div class="kpi-sub">Estimated monthly (open only)</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Closed Won' })">
+            <div class="kpi-top"><span class="kpi-label">Deals Won</span></div>
+            <div class="kpi-val tabular-nums">${wonDeals.length}</div>
+            <div class="kpi-sub">Closed Won in ${dealRepUI.period}</div>
+          </div>
+          <div class="kpi-card" onclick="navigate('deals', { dealFilter: 'Closed Lost' })">
+            <div class="kpi-top"><span class="kpi-label">Deals Lost</span></div>
+            <div class="kpi-val tabular-nums">${lostDeals.length}</div>
+            <div class="kpi-sub">Closed Lost in ${dealRepUI.period}</div>
+          </div>
+        </div>
+
+        <!-- Pipeline by Stage + Outcome & Sales Cycle -->
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Pipeline by Stage</div><div class="card-meta">Open stages proportional to Est. Monthly Value · Click to view Deals</div></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${PIPELINE_STAGES.map(st => {
+                const stDeals = deals.filter(d => d.stage === st);
+                const stVal = stDeals.reduce((s, d) => s + (Number(d.value) || 0), 0);
+                const pct = Math.round((stVal / maxOpenVal) * 100);
+                return `
+                  <div onclick="navigate('deals', { dealFilter: '${st}' })" style="display:grid;grid-template-columns:120px 1fr 145px;align-items:center;gap:10px;font-size:12px;cursor:pointer;padding:3px 6px;border-radius:6px;" onmouseover="this.style.background='var(--bg-app)'" onmouseout="this.style.background='transparent'">
+                    <span style="color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${st}</span>
+                    <div style="height:7px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:999px;overflow:hidden;">
+                      <div style="height:100%;width:${pct}%;background:var(--gold);border-radius:999px;"></div>
+                    </div>
+                    <span class="tabular-nums" style="text-align:right;font-size:11.5px;"><strong>${stDeals.length}</strong> <span style="color:var(--text-muted);">· Est. ${formatINR(stVal)}/mo</span></span>
+                  </div>
+                `;
+              }).join("")}
+              <div style="border-top:1px solid var(--border-primary);margin:4px 0 2px;padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);padding:0 6px;">Closed Outcomes (Separate Scale)</div>
+                ${(() => {
+                  const wonVal = wonDeals.reduce((s, d) => s + (Number(d.agreedMonthlyValue ?? d.value) || 0), 0);
+                  return `
+                    <div onclick="navigate('deals', { dealFilter: 'Closed Won' })" style="display:flex;justify-content:space-between;align-items:center;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px;" onmouseover="this.style.background='var(--bg-app)'" onmouseout="this.style.background='transparent'">
+                      <span style="color:var(--emerald-text);font-weight:600;">Closed Won</span>
+                      <span class="tabular-nums" style="font-size:11.5px;"><strong>${wonDeals.length}</strong> ${wonDeals.length === 1 ? "deal" : "deals"} <span style="color:var(--text-muted);">· Agreed ${formatINR(wonVal)}/mo</span></span>
+                    </div>
+                    <div onclick="navigate('deals', { dealFilter: 'Closed Lost' })" style="display:flex;justify-content:space-between;align-items:center;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px;" onmouseover="this.style.background='var(--bg-app)'" onmouseout="this.style.background='transparent'">
+                      <span style="color:var(--rose-text);font-weight:600;">Closed Lost</span>
+                      <span class="tabular-nums" style="font-size:11.5px;"><strong>${lostDeals.length}</strong> ${lostDeals.length === 1 ? "deal" : "deals"}</span>
+                    </div>
+                  `;
+                })()}
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div class="card-title">Deal Outcome &amp; Sales Cycle</div></div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px;">
+                <div><div class="form-label">Deals Won</div><strong class="tabular-nums" style="font-size:18px;color:var(--emerald-text);">${wonDeals.length}</strong></div>
+                <div><div class="form-label">Deals Lost</div><strong class="tabular-nums" style="font-size:18px;color:var(--rose-text);">${lostDeals.length}</strong></div>
+                <div>
+                  <div class="form-label">Win Rate</div>
+                  <strong class="tabular-nums" style="font-size:18px;">${winRate}</strong>
+                  <div style="font-size:10.5px;color:var(--text-muted);">${wonDeals.length} Won / ${totalClosed} Closed ${totalClosed === 1 ? "Deal" : "Deals"}${totalClosed > 0 && totalClosed < 5 ? " · Low sample size" : ""}</div>
+                </div>
+                <div>
+                  <div class="form-label">Avg Sales Cycle</div>
+                  <strong class="tabular-nums" style="font-size:18px;">${avgCycleDays !== null ? avgCycleDays + " days" : "—"}</strong>
+                  <div style="font-size:10.5px;color:var(--text-muted);">${wonDeals.length ? `Based on ${wonDeals.length} won ${wonDeals.length === 1 ? "deal" : "deals"}` : "No won deals in period"}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">Lost Deal Reasons</div></div>
+              ${recordedLost.length ? `
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+                  ${lostReasonsList.map(r => {
+                    const cnt = recordedLost.filter(d => d.lostReason.toLowerCase() === r.toLowerCase()).length;
+                    if (!cnt) return "";
+                    const pct = Math.round((cnt / recordedLost.length) * 100);
+                    return `<div style="display:flex;justify-content:space-between;"><span>${r}</span><strong class="tabular-nums">${cnt} (${pct}%)</strong></div>`;
+                  }).join("")}
+                </div>
+              ` : `<div style="font-size:12px;color:var(--text-muted);">No lost deal reasons recorded in this period.</div>`}
+            </div>
+          </div>
+        </div>
+
+        <!-- Expected Deal Closures -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+            <div class="card-title">Expected Deal Closures (${openDeals.length})</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Deal Name</th><th>Account</th><th>Sales Owner</th><th>Current Stage</th><th>Expected Close Date</th><th>Estimated Monthly Value</th></tr>
+              </thead>
+              <tbody>
+                ${openDeals.map(d => {
+                  const closeDt = d.closeDate || "2026-12-30";
+                  const isOverdue = closeDt < "2026-12-16";
+                  return `
+                    <tr>
+                      <td><a href="#" onclick="event.preventDefault();openDealDetail('${d.id}');" style="color:var(--text-primary);font-weight:700;text-decoration:none;">${d.hotel} – KnectHotel</a></td>
+                      <td>${d.hotel}</td>
+                      <td>${d.owner}</td>
+                      <td>${badgeForDealStage(d.stage)}</td>
+                      <td class="tabular-nums">${closeDt} ${isOverdue ? `<span class="badge badge-rose" style="margin-left:4px;">Overdue</span>` : ""}</td>
+                      <td class="tabular-nums">${d.quotationRequired ? "Quotation Required" : formatINR(d.value) + "/mo"}</td>
+                    </tr>
+                  `;
+                }).join("") || `<tr><td colspan="6" class="empty-state">No open deals expected to close.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    const teamRepUI = {
+      period: "This Month",
+      team: "All",
+      owner: "All",
+      sortBy: "wonValue",
+      sortDir: "desc",
+      selectedRep: null
+    };
+
+    function renderTeamPerformanceReport(el) {
+      const allReps = [
+        { name: "Ananya Rao", team: "Enterprise Sales" },
+        { name: "Rohan Verma", team: "Inside Sales" },
+        { name: "Meera Nair", team: "Enterprise Sales" }
+      ];
+      const isRep = state.role === "rep";
+      const visibleReps = isRep
+        ? allReps.filter(r => r.name === CURRENT_REP)
+        : allReps.filter(r =>
+            (teamRepUI.team === "All" || r.team === teamRepUI.team) &&
+            (teamRepUI.owner === "All" || r.name === teamRepUI.owner) &&
+            (!teamRepUI.selectedRep || r.name === teamRepUI.selectedRep)
+          );
+
+      const repStats = visibleReps.map(r => {
+        const repLeads = data.leads.filter(l => l.owner === r.name);
+        const leadsCreated = repLeads.length;
+        const qualifiedLeads = repLeads.filter(l => ["Qualified", "Converted"].includes(l.status)).length;
+        const convertedLeads = repLeads.filter(l => l.status === "Converted").length;
+        const leadConvRate = leadsCreated ? Math.round((convertedLeads / leadsCreated) * 100) : 0;
+
+        const repDeals = data.deals.filter(d => d.owner === r.name);
+        const activeDeals = repDeals.filter(d => !d.stage.startsWith("Closed")).length;
+        const wonDeals = repDeals.filter(d => d.stage === "Closed Won");
+        const lostDeals = repDeals.filter(d => d.stage === "Closed Lost");
+        const wonValue = wonDeals.reduce((s, d) => s + (Number(d.agreedMonthlyValue ?? d.value) || 0), 0);
+        const closedTotal = wonDeals.length + lostDeals.length;
+        const winRate = closedTotal ? Math.round((wonDeals.length / closedTotal) * 100) : null;
+
+        const repActs = (data.activitiesList || []).filter(a => a.owner === r.name);
+        const actsCompleted = repActs.filter(a => a.status === "Completed").length;
+
+        const repTasks = (data.tasksList || []).filter(t => t.owner === r.name);
+        const tasksCompleted = repTasks.filter(t => t.status === "Completed").length;
+        const tasksOverdue = repTasks.filter(t => t.status !== "Completed" && t.status !== "Cancelled" && (t.dueDate || "") < "2026-12-16").length;
+        const taskRate = repTasks.length ? Math.round((tasksCompleted / repTasks.length) * 100) : null;
+
+        return {
+          ...r,
+          leadsCreated, qualifiedLeads, convertedLeads, leadConvRate,
+          activeDeals, wonCount: wonDeals.length, lostCount: lostDeals.length, wonValue, winRate, closedTotal,
+          actsCompleted, tasksCompleted, tasksOverdue, taskRate, totalTasks: repTasks.length
+        };
+      });
+
+      const sortedReps = [...repStats].sort((a, b) => {
+        const dir = teamRepUI.sortDir === "asc" ? 1 : -1;
+        return ((a[teamRepUI.sortBy] || 0) - (b[teamRepUI.sortBy] || 0)) * dir;
+      });
+
+      const totLeads = repStats.reduce((s, r) => s + r.leadsCreated, 0);
+      const totQual = repStats.reduce((s, r) => s + r.qualifiedLeads, 0);
+      const totActive = repStats.reduce((s, r) => s + r.activeDeals, 0);
+      const totWon = repStats.reduce((s, r) => s + r.wonCount, 0);
+
+      const toggleSort = (col) => `teamRepUI.sortDir=(teamRepUI.sortBy==='${col}'&&teamRepUI.sortDir==='desc')?'asc':'desc';teamRepUI.sortBy='${col}';render();`;
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('reports');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Reports &amp; Insights</a>
+              <span>/</span>
+              <span>Team Performance</span>
+            </div>
+            <h1 class="page-title">Team Performance</h1>
+            <p class="page-subtitle">Understand salesperson performance, sales contributions and productivity.</p>
+          </div>
+          <div class="header-actions">
+            <select class="select-input" onchange="teamRepUI.period=this.value;render();">
+              ${["This Month", "Last Month", "This Quarter", "This Year", "Custom Range"].map(p => `<option ${teamRepUI.period === p ? "selected" : ""}>${p}</option>`).join("")}
+            </select>
+            <button class="btn-secondary" onclick='exportReportsCSV(data.leads, data.deals)'><i data-lucide="download" style="width:13px;height:13px;"></i> Export</button>
+          </div>
+        </div>
+
+        <div class="leads-toolbar" style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Filters:</span>
+            <select class="select-input" ${isRep ? "disabled" : ""} onchange="teamRepUI.team=this.value;teamRepUI.selectedRep=null;render();">
+              ${isRep ? `<option selected>My Team</option>` : ["All", "Enterprise Sales", "Inside Sales"].map(t => `<option value="${t}" ${teamRepUI.team === t ? "selected" : ""}>${t === "All" ? "Team: All Teams" : t}</option>`).join("")}
+            </select>
+            <select class="select-input" ${isRep ? "disabled" : ""} onchange="teamRepUI.owner=this.value;teamRepUI.selectedRep=null;render();">
+              ${isRep
+                ? `<option selected>${CURRENT_REP} (My Data)</option>`
+                : ["All", ...allReps.map(r => r.name)].map(o => `<option value="${o}" ${teamRepUI.owner === o ? "selected" : ""}>${o === "All" ? "Owner: All Team" : o}</option>`).join("")}
+            </select>
+            ${teamRepUI.selectedRep ? `<button class="btn-secondary" onclick="teamRepUI.selectedRep=null;render();">← All Representatives</button>` : ""}
+          </div>
+        </div>
+
+        <!-- Team Performance Summary -->
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          ${isRep ? `
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">My Leads</span></div><div class="kpi-val tabular-nums">${totLeads}</div><div class="kpi-sub">Created in ${teamRepUI.period}</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Qualified Leads</span></div><div class="kpi-val tabular-nums">${totQual}</div><div class="kpi-sub">Reached Qualified</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">My Active Deals</span></div><div class="kpi-val tabular-nums">${totActive}</div><div class="kpi-sub">Currently open pipeline</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">My Deals Won</span></div><div class="kpi-val tabular-nums">${totWon}</div><div class="kpi-sub">Closed Won in ${teamRepUI.period}</div></div>
+          ` : `
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Team Members</span></div><div class="kpi-val tabular-nums">${repStats.length}</div><div class="kpi-sub">Active representatives</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Leads</span></div><div class="kpi-val tabular-nums">${totLeads}</div><div class="kpi-sub">Created in ${teamRepUI.period}</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Active Deals</span></div><div class="kpi-val tabular-nums">${totActive}</div><div class="kpi-sub">Currently open pipeline</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Deals Won</span></div><div class="kpi-val tabular-nums">${totWon}</div><div class="kpi-sub">Closed Won in ${teamRepUI.period}</div></div>
+          `}
+        </div>
+
+        ${!isRep ? `
+        <!-- Sales Representative Performance -->
+        <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+          <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+            <div><div class="card-title">Sales Representative Performance</div><div class="card-meta">Click a representative to view individual performance · Click headers to sort</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sales Representative</th>
+                  <th style="cursor:pointer;" onclick="${toggleSort('leadsCreated')}">Leads Created ↕</th>
+                  <th>Qualified Leads</th>
+                  <th style="cursor:pointer;" onclick="${toggleSort('convertedLeads')}">Converted Leads ↕</th>
+                  <th style="cursor:pointer;" onclick="${toggleSort('activeDeals')}">Active Deals ↕</th>
+                  <th>Deals Won</th>
+                  <th style="cursor:pointer;" onclick="${toggleSort('wonValue')}">Won Monthly Value ↕</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedReps.map(r => `
+                  <tr>
+                    <td><a href="#" onclick="event.preventDefault();teamRepUI.selectedRep='${r.name}';render();" style="color:var(--text-primary);font-weight:700;text-decoration:none;">${r.name}</a><div style="font-size:11px;color:var(--text-muted);">${r.team}</div></td>
+                    <td class="tabular-nums">${r.leadsCreated}</td>
+                    <td class="tabular-nums">${r.qualifiedLeads}</td>
+                    <td class="tabular-nums">${r.convertedLeads}</td>
+                    <td class="tabular-nums">${r.activeDeals}</td>
+                    <td class="tabular-nums">${r.wonCount}</td>
+                    <td class="tabular-nums"><strong>${formatINR(r.wonValue)}/mo</strong></td>
+                  </tr>
+                `).join("") || `<tr><td colspan="7" class="empty-state">No representative data matches the selected filters.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>` : ""}
+
+        <!-- Lead & Deal Performance + Activities & Task Performance -->
+        <div class="grid-2">
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+              <div><div class="card-title">Lead &amp; Deal Performance</div><div class="card-meta">Lead Conversion Rate vs. Deal Win Rate (kept separate)</div></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Representative</th><th>Leads (Qual.)</th><th>Lead Conv.</th><th>Won / Lost</th><th>Win Rate</th></tr></thead>
+                <tbody>
+                  ${sortedReps.map(r => `
+                    <tr>
+                      <td><strong>${r.name}</strong></td>
+                      <td class="tabular-nums">${r.leadsCreated} (${r.qualifiedLeads})</td>
+                      <td class="tabular-nums">${r.leadConvRate}%</td>
+                      <td class="tabular-nums">${r.wonCount} / ${r.lostCount}</td>
+                      <td class="tabular-nums">${r.winRate !== null ? r.winRate + "%" : "—"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="padding:0;overflow:hidden;">
+            <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+              <div><div class="card-title">Activities &amp; Task Performance</div><div class="card-meta">Activities and Tasks tracked separately</div></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Representative</th><th>Activities Done</th><th>Tasks Done</th><th>Overdue Tasks</th><th>Task Rate</th></tr></thead>
+                <tbody>
+                  ${sortedReps.map(r => `
+                    <tr>
+                      <td><strong>${r.name}</strong></td>
+                      <td class="tabular-nums">${r.actsCompleted}</td>
+                      <td class="tabular-nums">${r.tasksCompleted} / ${r.totalTasks}</td>
+                      <td class="tabular-nums">${r.tasksOverdue > 0 ? `<span class="badge badge-rose">${r.tasksOverdue}</span>` : "0"}</td>
+                      <td class="tabular-nums">${r.taskRate !== null ? r.taskRate + "%" : "—"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
