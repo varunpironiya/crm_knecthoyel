@@ -612,7 +612,7 @@
       padding: 0 12px;
       border: 1px solid var(--border-control);
       border-radius: 8px;
-      background: var(--bg-app);
+      background: #FFFFFF;
       font-size: 12.5px;
       color: var(--text-primary);
       font-family: inherit;
@@ -627,15 +627,16 @@
     .select-input:focus,
     .date-input:focus,
     .form-control:focus {
-      border-color: var(--border-hover);
-      background: var(--bg-card);
+      border-color: var(--gold);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.12);
     }
 
     select.select-input,
     select.form-control {
       appearance: none;
       -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2352525B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 10px center;
       padding-right: 30px !important;
@@ -643,8 +644,28 @@
     }
 
     input[type="checkbox"] {
-      accent-color: var(--gold);
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid #D4D4D8;
+      border-radius: 5px;
+      background: #FFFFFF;
       cursor: pointer;
+      vertical-align: middle;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    input[type="checkbox"]:checked {
+      background: var(--gold);
+      border-color: var(--gold);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' fill='none'%3E%3Cpath d='M1.5 5L4.5 8L10.5 2' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 10px 8px;
     }
 
     select.more-dots-select {
@@ -1818,8 +1839,12 @@
         <i data-lucide="bar-chart-3"></i>
         <span class="nav-label">Reports</span>
       </button>
-      <button class="nav-item" data-view="settings" title="Team &amp; Sales Assignments">
-        <i data-lucide="sliders-horizontal"></i>
+      <button class="nav-item" data-view="settings" title="Administration">
+        <i data-lucide="shield"></i>
+        <span class="nav-label">Administration</span>
+      </button>
+      <button class="nav-item" data-view="app-settings" title="Settings">
+        <i data-lucide="settings"></i>
         <span class="nav-label">Settings</span>
       </button>
     </nav>
@@ -2452,7 +2477,8 @@
       state.view = view;
       if (opts.leadFilter) state.leadFilter = opts.leadFilter;
       if (opts.dealFilter) state.dealFilter = opts.dealFilter;
-      document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
+      const navKey = view.startsWith("settings-") ? "app-settings" : view;
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === navKey));
       const crumb = document.getElementById("topbar-crumb");
       if (crumb) crumb.textContent = view.charAt(0).toUpperCase() + view.slice(1);
       render();
@@ -2487,6 +2513,7 @@
         else if (state.view === "convert-lead") renderConvertLead(el);
         else if (state.view === "create-lead") renderCreateLead(el);
         else if (state.view === "deals" || state.view === "pipeline") renderDeals(el);
+        else if (state.view === "edit-deal") renderEditDealPage(el);
         else if (state.view === "create-deal") renderCreateDeal(el);
         else if (state.view === "pipeline") renderPipelineView(el);
         else if (state.view === "activities") renderActivitiesView(el);
@@ -2498,6 +2525,10 @@
         else if (state.view === "report-team") renderTeamPerformanceReport(el);
         else if (state.view === "report-activities") renderActivitiesTasksReport(el);
         else if (state.view === "settings") renderTeamAssignments(el);
+        else if (state.view === "sales-teams") renderSalesTeams(el);
+        else if (state.view === "team-detail") renderTeamDetail(el);
+        else if (state.view === "app-settings") renderCrmSettingsOverview(el);
+        else if (state.view.startsWith("settings-")) renderCrmSettingsSection(el, state.view);
         else if (state.view === "member-detail") renderMemberDetail(el);
         else renderPlaceholderView(el, state.view);
         el.classList.remove("loading-pulse");
@@ -3086,7 +3117,17 @@
                       ${leadsUI.visibleCols.nextFollowUp ? `<td class="tabular-nums">${l.nextFollowUp}</td>` : ""}
                       ${leadsUI.visibleCols.createdDate ? `<td class="tabular-nums">${l.createdDate}</td>` : ""}
                       <td onclick="event.stopPropagation();">
-                        ${l.status === "Qualified" ? `<button class="btn-primary btn-sm" style="height:26px;" onclick="convertLead('${l.id}')">Convert</button>` : `<button class="btn-secondary btn-sm" style="height:26px;" onclick="openDetail('${l.hotel}','${l.contact}','${l.status}','${l.phone} · ${l.email}')">View</button>`}
+                        <div style="display:inline-flex;align-items:center;gap:6px;position:relative;">
+                          ${l.status === "Qualified" ? `<button class="btn-primary btn-sm" style="height:26px;" onclick="convertLeadWithCheck('${l.id}')">Convert</button>` : `<button class="btn-secondary btn-sm" style="height:26px;width:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;" title="Quick View" onclick="openQuickLeadDrawer('${l.id}')"><i data-lucide="eye" style="width:14px;height:14px;"></i></button>`}
+                          <button class="btn-secondary btn-sm" style="height:26px;width:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;" title="More actions" onclick="const m=document.getElementById('lead-row-menu-${l.id}');const open=m.style.display==='block';document.querySelectorAll('.lead-row-menu').forEach(x=>x.style.display='none');m.style.display=open?'none':'block';"><i data-lucide="more-vertical" style="width:14px;height:14px;"></i></button>
+                          <div id="lead-row-menu-${l.id}" class="lead-row-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;z-index:60;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.08);min-width:168px;padding:4px;text-align:left;">
+                            <button class="btn-ghost btn-sm" style="width:100%;justify-content:flex-start;height:30px;padding:0 10px;font-size:12px;" onclick="openQuickLeadDrawer('${l.id}')">Quick View</button>
+                            <button class="btn-ghost btn-sm" style="width:100%;justify-content:flex-start;height:30px;padding:0 10px;font-size:12px;" onclick="navigate('lead-detail','${l.id}')">View Full Details</button>
+                            <button class="btn-ghost btn-sm" style="width:100%;justify-content:flex-start;height:30px;padding:0 10px;font-size:12px;" onclick="editLeadPrompt('${l.id}')">Edit Lead</button>
+                            <button class="btn-ghost btn-sm" style="width:100%;justify-content:flex-start;height:30px;padding:0 10px;font-size:12px;" onclick="changeLeadOwnerPrompt('${l.id}')">Change Owner</button>
+                            ${l.status === "Qualified" ? `<button class="btn-ghost btn-sm" style="width:100%;justify-content:flex-start;height:30px;padding:0 10px;font-size:12px;color:#FF6A00;" onclick="convertLeadWithCheck('${l.id}')">Convert Lead</button>` : ""}
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   `).join("") || `<tr><td colspan="10" class="empty-state">No leads match your search or filters.</td></tr>`}
@@ -3124,7 +3165,7 @@
                 <div class="lead-card-actions" onclick="event.stopPropagation();">
                   <button class="btn-secondary btn-sm" onclick="openLeadDetail('${l.id}')">View Details</button>
                   <button class="btn-secondary btn-sm" onclick="alert('Log activity for ${l.hotel}')">Log Activity</button>
-                  ${l.status === "Qualified" ? `<button class="btn-primary btn-sm" style="height:28px;" onclick="convertLead('${l.id}')">Convert Lead</button>` : ""}
+                  ${l.status === "Qualified" ? `<button class="btn-primary btn-sm" style="height:28px;" onclick="convertLeadWithCheck('${l.id}')">Convert Lead</button>` : ""}
                 </div>
               </div>
             `).join("") || `<div class="card empty-state">No leads match your search or filters.</div>`}
@@ -3435,8 +3476,8 @@
           <div class="form-grid-2" style="font-size:12px;gap:8px 12px;">
             <div><strong>${l.contact}</strong>${l.designation ? `<div style="color:var(--text-muted);font-size:11px;">${l.designation}</div>` : ""}</div>
             <div>
-              ${l.phone ? `<div><a href="tel:${l.phone}" style="color:var(--cta-dark);text-decoration:none;">${l.phone}</a></div>` : ""}
-              ${l.email && l.email !== "—" ? `<div><a href="mailto:${l.email}" style="color:var(--cta-dark);text-decoration:none;">${l.email}</a></div>` : ""}
+              ${l.phone ? `<div><span style="color:var(--text-muted);">Phone: </span><a href="tel:${l.phone}" style="color:var(--text-primary);text-decoration:none;">${l.phone}</a></div>` : ""}
+              ${l.email && l.email !== "—" ? `<div><span style="color:var(--text-muted);">Email: </span><a href="mailto:${l.email}" style="color:var(--text-primary);text-decoration:none;">${l.email}</a></div>` : ""}
             </div>
           </div>
         </div>
@@ -3693,22 +3734,228 @@
     }
 
     function editLeadPrompt(id) {
+      openEditLeadDrawer(id);
+    }
+
+    let editLeadId = null;
+    let editLeadDirty = false;
+    function openEditLeadDrawer(id) {
       const l = data.leads.find(x => x.id === id);
       if (!l) return;
-      const newHotel = prompt("Edit Hotel / Business Name:", l.hotel);
-      if (newHotel && newHotel.trim()) l.hotel = newHotel.trim();
-      const newContact = prompt("Edit Contact Name:", l.contact);
-      if (newContact && newContact.trim()) l.contact = newContact.trim();
-      const newPhone = prompt("Edit Phone Number:", l.phone);
-      if (newPhone && newPhone.trim()) l.phone = newPhone.trim();
+      editLeadId = id;
+      editLeadDirty = false;
+
+      let el = document.getElementById("drawer-edit-lead");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-edit-lead";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) closeEditLeadDrawer(); });
+        document.body.appendChild(el);
+      }
+
+      const isConverted = l.status === "Converted";
+      const hotelTypes = ["Boutique", "Resort", "Business", "Heritage", "Budget", "Luxury", "Serviced Apartment"];
+      const sources = leadSettingsData.sources.filter(s => s.active || s.name === l.source).map(s => s.name);
+      const statuses = ["New", "Contacted", "Qualified", "Nurture", "Disqualified", "Converted"];
+      const owners = ["Ananya Rao", "Rohan Verma", "Meera Nair"];
+      const rawPhone = (l.phone || "").replace(/^\+\d+\s*/, "");
+
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:560px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">Edit Lead</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Update the lead information and sales details.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeEditLeadDrawer()">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            ${isConverted ? `<div style="background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12px;">This lead is already <strong>Converted</strong>. Conversion-sensitive fields (Hotel Name &amp; Lead Status) are locked to preserve conversion integrity.</div>` : ""}
+            <div id="el-dup-warn" style="display:none;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12px;"></div>
+
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">1. Hotel Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Hotel / Business Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="el-hotel" type="text" class="form-control" ${isConverted ? "disabled" : ""} value="${l.hotel}" oninput="editLeadDirty=true;checkEditLeadDup();" />
+                </div>
+                <div>
+                  <label class="form-label">Hotel Type <span style="color:var(--rose-text);">*</span></label>
+                  <select id="el-type" class="form-control" onchange="editLeadDirty=true;">
+                    ${hotelTypes.map(t => `<option value="${t}" ${l.hotelType === t ? "selected" : ""}>${t}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Room Capacity</label>
+                  <input id="el-rooms" type="number" class="form-control" value="${l.rooms || ""}" oninput="editLeadDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">Website</label>
+                  <input id="el-web" type="url" class="form-control" value="${l.website || ""}" placeholder="https://www.hotelwebsite.com" oninput="editLeadDirty=true;" />
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">2. Primary Contact</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Contact Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="el-contact" type="text" class="form-control" value="${l.contact}" oninput="editLeadDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">Designation</label>
+                  <input id="el-desig" type="text" class="form-control" value="${l.designation || ""}" oninput="editLeadDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">Phone Number <span style="color:var(--rose-text);">*</span></label>
+                  <div style="display:flex;gap:6px;">
+                    <select id="el-cc" class="form-control" style="width:76px;padding:0 6px;" onchange="editLeadDirty=true;"><option value="+91" selected>+91</option><option value="+1">+1</option><option value="+44">+44</option><option value="+971">+971</option></select>
+                    <input id="el-phone" type="tel" class="form-control" style="flex:1;" value="${rawPhone}" oninput="editLeadDirty=true;checkEditLeadDup();" />
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Email Address</label>
+                  <input id="el-email" type="email" class="form-control" value="${l.email && l.email !== "—" ? l.email : ""}" oninput="editLeadDirty=true;checkEditLeadDup();" />
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">3. Location</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div><label class="form-label">Country <span style="color:var(--rose-text);">*</span></label><input id="el-country" type="text" class="form-control" value="${l.country || "India"}" oninput="editLeadDirty=true;" /></div>
+                <div><label class="form-label">State</label><input id="el-state" type="text" class="form-control" value="${l.state || ""}" oninput="editLeadDirty=true;" /></div>
+                <div><label class="form-label">City <span style="color:var(--rose-text);">*</span></label><input id="el-city" type="text" class="form-control" value="${l.city || ""}" oninput="editLeadDirty=true;" /></div>
+                <div><label class="form-label">PIN Code</label><input id="el-pin" type="text" class="form-control" value="${l.pin || ""}" oninput="editLeadDirty=true;" /></div>
+                <div style="grid-column:span 2;"><label class="form-label">Full Address</label><input id="el-addr" type="text" class="form-control" value="${l.address || ""}" oninput="editLeadDirty=true;" /></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">4. Lead Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Lead Source <span style="color:var(--rose-text);">*</span></label>
+                  <select id="el-source" class="form-control" onchange="editLeadDirty=true;">${sources.map(s => `<option value="${s}" ${l.source === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+                </div>
+                <div>
+                  <label class="form-label">Lead Status</label>
+                  <select id="el-status" class="form-control" ${isConverted ? "disabled" : ""} onchange="editLeadDirty=true;">${statuses.map(s => `<option value="${s}" ${l.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+                </div>
+                <div>
+                  <label class="form-label">Lead Owner <span style="color:var(--rose-text);">*</span></label>
+                  <select id="el-owner" class="form-control" onchange="editLeadDirty=true;">${owners.map(o => `<option value="${o}" ${l.owner === o ? "selected" : ""}>${o}</option>`).join("")}</select>
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">5. Enquiry &amp; Notes</div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div><label class="form-label">Enquiry / Requirements</label><textarea id="el-req" class="form-control" style="height:56px;padding:8px 12px;resize:none;" oninput="editLeadDirty=true;">${l.requirements || ""}</textarea></div>
+                <div><label class="form-label">Internal Notes</label><textarea id="el-notes" class="form-control" style="height:56px;padding:8px 12px;resize:none;" oninput="editLeadDirty=true;">${l.notes || ""}</textarea></div>
+              </div>
+            </div>
+            <div id="el-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;"></div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="closeEditLeadDrawer()">Cancel</button>
+            <button class="btn-primary" onclick="submitEditLead()">Save Changes</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function checkEditLeadDup() {
+      const hotel = (document.getElementById("el-hotel")?.value || "").trim().toLowerCase();
+      const phone = (document.getElementById("el-phone")?.value || "").trim();
+      const email = (document.getElementById("el-email")?.value || "").trim().toLowerCase();
+      const warn = document.getElementById("el-dup-warn");
+      if (!warn) return;
+      const dup = data.leads.find(x => x.id !== editLeadId && ((hotel && x.hotel.toLowerCase() === hotel) || (phone && x.phone && x.phone.includes(phone)) || (email && x.email && x.email.toLowerCase() === email)));
+      if (dup) { warn.innerHTML = `Possible duplicate lead: <strong>${dup.hotel}</strong> (${dup.contact}).`; warn.style.display = "block"; }
+      else warn.style.display = "none";
+    }
+
+    function closeEditLeadDrawer(force) {
+      if (!force && editLeadDirty && !confirm("Discard unsaved lead changes?")) return;
+      const el = document.getElementById("drawer-edit-lead");
+      if (el) el.style.display = "none";
+    }
+
+    function submitEditLead() {
+      const l = data.leads.find(x => x.id === editLeadId);
+      if (!l) return;
+      const hotel = (document.getElementById("el-hotel").value || "").trim();
+      const contact = (document.getElementById("el-contact").value || "").trim();
+      const phone = (document.getElementById("el-phone").value || "").trim();
+      const country = (document.getElementById("el-country").value || "").trim();
+      const city = (document.getElementById("el-city").value || "").trim();
+      const err = document.getElementById("el-err");
+      if (!hotel || !contact || !phone || !country || !city) {
+        err.textContent = "Please fill in all required fields (*).";
+        err.style.display = "block";
+        return;
+      }
+      err.style.display = "none";
+      if (l.status !== "Converted") {
+        l.hotel = hotel;
+        l.status = document.getElementById("el-status").value;
+      }
+      l.hotelType = document.getElementById("el-type").value;
+      l.rooms = Number(document.getElementById("el-rooms").value) || l.rooms;
+      l.website = (document.getElementById("el-web").value || "").trim();
+      l.contact = contact;
+      l.designation = (document.getElementById("el-desig").value || "").trim();
+      l.phone = document.getElementById("el-cc").value + " " + phone;
+      l.email = (document.getElementById("el-email").value || "").trim();
+      l.country = country;
+      l.state = (document.getElementById("el-state").value || "").trim();
+      l.city = city;
+      l.pin = (document.getElementById("el-pin").value || "").trim();
+      l.address = (document.getElementById("el-addr").value || "").trim();
+      l.source = document.getElementById("el-source").value;
+      l.owner = document.getElementById("el-owner").value;
+      l.requirements = (document.getElementById("el-req").value || "").trim();
+      l.notes = (document.getElementById("el-notes").value || "").trim();
+
+      if (data.activitiesList) {
+        data.activitiesList.unshift({
+          id: "ACT-" + (data.activitiesList.length + 1),
+          type: "Note",
+          subject: "Lead Updated",
+          relatedType: "Lead",
+          relatedName: l.hotel,
+          owner: CURRENT_REP,
+          date: "2026-12-17",
+          time: "Just now",
+          status: "Completed",
+          notes: "Lead details updated by " + CURRENT_REP
+        });
+      }
+      editLeadDirty = false;
+      closeEditLeadDrawer(true);
       render();
+      showToast("Lead '" + l.hotel + "' updated");
     }
 
     function changeLeadOwnerPrompt(id) {
       const l = data.leads.find(x => x.id === id);
       if (!l) return;
-      const owner = prompt("Assign Lead Owner (Ananya Rao, Rohan Verma, Meera Nair):", l.owner);
-      if (owner && owner.trim()) { l.owner = owner.trim(); render(); }
+      openCrmFormModal({
+        title: "Assign Lead Owner",
+        subtitle: l.hotel,
+        submitLabel: "Assign Owner",
+        fields: [{ id: "owner", label: "Lead Owner", type: "select", value: l.owner, options: ["Ananya Rao", "Rohan Verma", "Meera Nair"], required: true }],
+        onSubmit: () => {
+          l.owner = document.getElementById("cfm-owner").value;
+          render(); showToast("Lead owner updated");
+        }
+      });
     }
 
     function handleLeadMoreAction(id, action) {
@@ -4232,13 +4479,167 @@
     }
 
     function editAccountPrompt(id) {
+      openEditAccountDrawer(id);
+    }
+
+    let editAccountId = null;
+    let editAccountDirty = false;
+    function openEditAccountDrawer(id) {
       const a = data.accounts.find(x => x.id === id);
       if (!a) return;
-      const name = prompt("Edit Hotel / Business Name:", a.name);
-      if (name && name.trim()) a.name = name.trim();
-      const status = prompt("Edit Account Status (Prospect, Active Customer, Inactive):", a.status);
-      if (status && ["Prospect", "Active Customer", "Inactive"].includes(status.trim())) a.status = status.trim();
+      editAccountId = id;
+      editAccountDirty = false;
+
+      let el = document.getElementById("drawer-edit-account");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-edit-account";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) closeEditAccountDrawer(); });
+        document.body.appendChild(el);
+      }
+
+      const activeOwners = teamMembersData.filter(m => m.status === "Active").map(m => m.name);
+      const roomBands = ["1–10 Rooms", "11–25 Rooms", "26–40 Rooms", "41–50 Rooms", "51–60 Rooms", "61–85 Rooms", "86–100 Rooms", "100+ Rooms"];
+      const hotelTypes = ["Boutique", "Resort", "Business", "Heritage", "Budget", "Luxury", "Serviced Apartment"];
+      const inactiveReasons = ["Customer discontinued", "Business closed", "Prospect not interested", "Duplicate", "Other"];
+      const rawPhone = (a.phone || "").replace(/^\+\d+\s*/, "");
+      const assocContacts = data.contacts.filter(c => c.accountId === a.id).length;
+      const assocDeals = data.deals.filter(d => d.hotel === a.name && !d.stage.startsWith("Closed")).length;
+
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:560px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">Edit Account</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Update hotel or business information.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeEditAccountDrawer()">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            ${(assocContacts || assocDeals) ? `<div style="background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;padding:9px 12px;font-size:11.5px;color:var(--text-secondary);">Linked to <strong>${assocContacts}</strong> contact(s) and <strong>${assocDeals}</strong> active deal(s). Existing relationships and history will be preserved.</div>` : ""}
+            <div id="ea-dup-warn" style="display:none;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12px;"></div>
+
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">1. Hotel Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div><label class="form-label">Hotel / Business Name <span style="color:var(--rose-text);">*</span></label><input id="ea-name" type="text" class="form-control" value="${a.name}" oninput="editAccountDirty=true;checkEditAccountDup();" /></div>
+                <div><label class="form-label">Hotel Type <span style="color:var(--rose-text);">*</span></label><select id="ea-type" class="form-control" onchange="editAccountDirty=true;">${hotelTypes.map(t => `<option value="${t}" ${a.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+                <div><label class="form-label">Room Capacity <span style="color:var(--rose-text);">*</span></label><select id="ea-rooms" class="form-control" onchange="editAccountDirty=true;">${roomBands.map(r => `<option value="${r}" ${(a.roomBand || getRoomBand(a.rooms)) === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
+                <div><label class="form-label">Website</label><input id="ea-web" type="url" class="form-control" value="${a.website || ""}" placeholder="https://www.hotelwebsite.com" oninput="editAccountDirty=true;" /></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">2. Business Contact Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Business Phone <span style="color:var(--rose-text);">*</span></label>
+                  <div style="display:flex;gap:6px;">
+                    <select id="ea-cc" class="form-control" style="width:76px;padding:0 6px;" onchange="editAccountDirty=true;"><option value="+91" selected>+91</option><option value="+1">+1</option><option value="+44">+44</option><option value="+971">+971</option></select>
+                    <input id="ea-phone" type="tel" class="form-control" style="flex:1;" value="${rawPhone}" oninput="editAccountDirty=true;checkEditAccountDup();" />
+                  </div>
+                </div>
+                <div><label class="form-label">Business Email</label><input id="ea-email" type="email" class="form-control" value="${a.email || ""}" oninput="editAccountDirty=true;checkEditAccountDup();" /></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">3. Location</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div><label class="form-label">Country <span style="color:var(--rose-text);">*</span></label><input id="ea-country" type="text" class="form-control" value="${a.country || "India"}" oninput="editAccountDirty=true;" /></div>
+                <div><label class="form-label">State</label><input id="ea-state" type="text" class="form-control" value="${a.state || ""}" oninput="editAccountDirty=true;" /></div>
+                <div><label class="form-label">City <span style="color:var(--rose-text);">*</span></label><input id="ea-city" type="text" class="form-control" value="${a.city || ""}" oninput="editAccountDirty=true;" /></div>
+                <div><label class="form-label">PIN Code</label><input id="ea-pin" type="text" class="form-control" value="${a.pin || ""}" oninput="editAccountDirty=true;" /></div>
+                <div style="grid-column:span 2;"><label class="form-label">Full Address</label><input id="ea-addr" type="text" class="form-control" value="${a.address || ""}" oninput="editAccountDirty=true;" /></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">4. Account Assignment &amp; Notes</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div><label class="form-label">Account Owner <span style="color:var(--rose-text);">*</span></label><select id="ea-owner" class="form-control" onchange="editAccountDirty=true;">${activeOwners.map(o => `<option value="${o}" ${a.owner === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
+                <div><label class="form-label">Account Status</label><select id="ea-status" class="form-control" onchange="editAccountDirty=true;document.getElementById('ea-inactive-wrap').style.display=this.value==='Inactive'?'block':'none';">${["Prospect", "Active Customer", "Inactive"].map(s => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+                <div id="ea-inactive-wrap" style="grid-column:span 2;display:${a.status === "Inactive" ? "block" : "none"};">
+                  <label class="form-label">Inactive Reason <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ea-inactive-reason" class="form-control" onchange="editAccountDirty=true;document.getElementById('ea-inactive-other').style.display=this.value==='Other'?'block':'none';">
+                    <option value="">Select reason...</option>
+                    ${inactiveReasons.map(r => `<option value="${r}" ${a.inactiveReason === r ? "selected" : ""}>${r}</option>`).join("")}
+                  </select>
+                  <input id="ea-inactive-other" type="text" class="form-control" style="margin-top:8px;display:${a.inactiveReason === "Other" ? "block" : "none"};" value="${a.inactiveNote || ""}" placeholder="Optional explanation..." oninput="editAccountDirty=true;" />
+                </div>
+                <div style="grid-column:span 2;"><label class="form-label">Internal Notes</label><textarea id="ea-notes" class="form-control" style="height:60px;padding:8px 12px;resize:none;" oninput="editAccountDirty=true;">${typeof a.notes === "string" ? a.notes : ""}</textarea></div>
+              </div>
+            </div>
+            <div id="ea-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;"></div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="closeEditAccountDrawer()">Cancel</button>
+            <button class="btn-primary" onclick="submitEditAccount()">Save Changes</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function checkEditAccountDup() {
+      const name = (document.getElementById("ea-name")?.value || "").trim().toLowerCase();
+      const phone = (document.getElementById("ea-phone")?.value || "").trim();
+      const email = (document.getElementById("ea-email")?.value || "").trim().toLowerCase();
+      const warn = document.getElementById("ea-dup-warn");
+      if (!warn) return;
+      const dup = data.accounts.find(x => x.id !== editAccountId && ((name && x.name.toLowerCase() === name) || (phone && x.phone && x.phone.includes(phone)) || (email && x.email && x.email.toLowerCase() === email)));
+      if (dup) { warn.innerHTML = `Possible duplicate account: <strong>${dup.name}</strong> (${dup.city}).`; warn.style.display = "block"; }
+      else warn.style.display = "none";
+    }
+
+    function closeEditAccountDrawer(force) {
+      if (!force && editAccountDirty && !confirm("Discard unsaved account changes?")) return;
+      const el = document.getElementById("drawer-edit-account");
+      if (el) el.style.display = "none";
+    }
+
+    function submitEditAccount() {
+      const a = data.accounts.find(x => x.id === editAccountId);
+      if (!a) return;
+      const name = (document.getElementById("ea-name").value || "").trim();
+      const phone = (document.getElementById("ea-phone").value || "").trim();
+      const country = (document.getElementById("ea-country").value || "").trim();
+      const city = (document.getElementById("ea-city").value || "").trim();
+      const status = document.getElementById("ea-status").value;
+      const err = document.getElementById("ea-err");
+      if (!name || !phone || !country || !city) { err.textContent = "Please fill in all required fields (*)."; err.style.display = "block"; return; }
+      if (status === "Inactive" && !document.getElementById("ea-inactive-reason").value) { err.textContent = "Please select an Inactive Reason."; err.style.display = "block"; return; }
+      err.style.display = "none";
+
+      const oldName = a.name;
+      a.name = name;
+      a.type = document.getElementById("ea-type").value;
+      a.roomBand = document.getElementById("ea-rooms").value;
+      a.rooms = parseInt(a.roomBand, 10) || a.rooms;
+      a.website = (document.getElementById("ea-web").value || "").trim();
+      a.phone = document.getElementById("ea-cc").value + " " + phone;
+      a.email = (document.getElementById("ea-email").value || "").trim();
+      a.country = country;
+      a.state = (document.getElementById("ea-state").value || "").trim();
+      a.city = city;
+      a.pin = (document.getElementById("ea-pin").value || "").trim();
+      a.address = (document.getElementById("ea-addr").value || "").trim();
+      a.owner = document.getElementById("ea-owner").value;
+      a.status = status;
+      if (status === "Inactive") {
+        a.inactiveReason = document.getElementById("ea-inactive-reason").value;
+        a.inactiveNote = (document.getElementById("ea-inactive-other").value || "").trim();
+      }
+      if (typeof a.notes === "string" || !a.notes) a.notes = (document.getElementById("ea-notes").value || "").trim();
+      if (oldName !== name) data.deals.forEach(d => { if (d.hotel === oldName) d.hotel = name; });
+      if (data.activitiesList) {
+        data.activitiesList.unshift({ id: "ACT-" + (data.activitiesList.length + 1), type: "Note", subject: "Account Updated", relatedType: "Account", relatedName: a.name, owner: CURRENT_REP, date: "2026-12-18", time: "Just now", status: "Completed", notes: "Account details updated by " + CURRENT_REP });
+      }
+      editAccountDirty = false;
+      closeEditAccountDrawer(true);
       render();
+      showToast("Account '" + a.name + "' updated");
     }
 
     function changeAccountOwnerPrompt(id) {
@@ -4294,7 +4695,7 @@
             <h1 class="page-title">Accounts</h1>
             <p class="page-subtitle">Manage hotel businesses and customer relationships.</p>
           </div>
-          <button class="btn-primary" onclick="createAccountPrompt()"><i data-lucide="plus" style="width:14px;height:14px;"></i> Create Account</button>
+          <button class="btn-primary" onclick="openCreateAccountDrawer()"><i data-lucide="plus" style="width:14px;height:14px;"></i> Create Account</button>
         </div>
 
         <div class="kpi-grid">
@@ -4967,15 +5368,175 @@
     }
 
     function editContactPrompt(conId) {
-      const c = data.contacts.find(x => x.id === conId);
+      openEditContactDrawer(conId);
+    }
+
+    let editContactId = null;
+    let editContactDirty = false;
+    function openEditContactDrawer(id) {
+      const c = data.contacts.find(x => x.id === id);
       if (!c) return;
-      const name = prompt("Edit Contact Name:", c.name);
-      if (name && name.trim()) c.name = name.trim();
-      const desig = prompt("Edit Designation:", c.designation || "");
-      if (desig !== null) c.designation = desig.trim();
-      const phone = prompt("Edit Phone:", c.phone || "");
-      if (phone !== null) c.phone = phone.trim();
+      editContactId = id;
+      editContactDirty = false;
+
+      let el = document.getElementById("drawer-edit-contact");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-edit-contact";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) closeEditContactDrawer(); });
+        document.body.appendChild(el);
+      }
+
+      const stdDesigs = ["Hotel Owner", "General Manager", "Managing Director", "Operations Manager", "Front Office Manager", "IT Manager", "Finance Manager"];
+      const isCustomDesig = c.designation && !stdDesigs.includes(c.designation);
+      const depts = ["Management", "Operations", "Front Office", "IT", "Finance", "Sales & Marketing", "Other"];
+      const rawPhone = (c.phone || "").replace(/^\+\d+\s*/, "");
+
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:540px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">Edit Contact</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Update this contact's information.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeEditContactDrawer()">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            <div id="ec-dup-warn" style="display:none;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12px;"></div>
+
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">1. Contact Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="grid-column:span 2;">
+                  <label class="form-label">Full Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="ec-name" type="text" class="form-control" value="${c.name}" oninput="editContactDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">Designation</label>
+                  <select id="ec-desig" class="form-control" onchange="editContactDirty=true;document.getElementById('ec-desig-custom-wrap').style.display=this.value==='Other'?'block':'none';">
+                    <option value="">Select designation...</option>
+                    ${stdDesigs.map(d => `<option value="${d}" ${c.designation === d ? "selected" : ""}>${d}</option>`).join("")}
+                    <option value="Other" ${isCustomDesig ? "selected" : ""}>Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Department</label>
+                  <select id="ec-dept" class="form-control" onchange="editContactDirty=true;">
+                    <option value="">Select department...</option>
+                    ${depts.map(d => `<option value="${d}" ${c.department === d ? "selected" : ""}>${d}</option>`).join("")}
+                  </select>
+                </div>
+                <div id="ec-desig-custom-wrap" style="grid-column:span 2;display:${isCustomDesig ? "block" : "none"};">
+                  <label class="form-label">Custom Designation</label>
+                  <input id="ec-desig-custom" type="text" class="form-control" value="${isCustomDesig ? c.designation : ""}" placeholder="Enter custom designation..." oninput="editContactDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">Phone Number <span style="color:var(--rose-text);">*</span></label>
+                  <div style="display:flex;gap:6px;">
+                    <select id="ec-cc" class="form-control" style="width:76px;padding:0 6px;" onchange="editContactDirty=true;"><option value="+91" selected>+91</option><option value="+1">+1</option><option value="+44">+44</option><option value="+971">+971</option></select>
+                    <input id="ec-phone" type="tel" class="form-control" style="flex:1;" value="${rawPhone}" oninput="editContactDirty=true;checkEditContactDup();" />
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Email Address</label>
+                  <input id="ec-email" type="email" class="form-control" value="${c.email && c.email !== "—" ? c.email : ""}" oninput="editContactDirty=true;checkEditContactDup();" />
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">2. Associated Account</div>
+              <label class="form-label">Account / Hotel <span style="color:var(--rose-text);">*</span></label>
+              <select id="ec-acc" class="form-control" onchange="editContactDirty=true;">
+                ${data.accounts.map(a => `<option value="${a.id}" ${c.accountId === a.id ? "selected" : ""}>${a.name} (${a.city} · ${a.status})</option>`).join("")}
+              </select>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;font-weight:600;cursor:pointer;">
+                <input id="ec-primary" type="checkbox" ${c.isPrimary ? "checked" : ""} onchange="editContactDirty=true;" />
+                Set as Primary Contact
+              </label>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:8px;">3. Internal Notes</div>
+              <textarea id="ec-notes" class="form-control" style="height:64px;padding:8px 12px;resize:none;" placeholder="Private internal CRM notes..." oninput="editContactDirty=true;">${c.notes || ""}</textarea>
+            </div>
+            <div id="ec-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;"></div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="closeEditContactDrawer()">Cancel</button>
+            <button class="btn-primary" onclick="submitEditContact()">Save Changes</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function checkEditContactDup() {
+      const phone = (document.getElementById("ec-phone")?.value || "").trim();
+      const email = (document.getElementById("ec-email")?.value || "").trim().toLowerCase();
+      const warn = document.getElementById("ec-dup-warn");
+      if (!warn) return;
+      const dup = data.contacts.find(x => x.id !== editContactId && ((phone && x.phone && x.phone.includes(phone)) || (email && x.email && x.email.toLowerCase() === email)));
+      if (dup) { warn.innerHTML = `Possible duplicate contact: <strong>${dup.name}</strong> (${dup.phone || dup.email}).`; warn.style.display = "block"; }
+      else warn.style.display = "none";
+    }
+
+    function closeEditContactDrawer(force) {
+      if (!force && editContactDirty && !confirm("Discard unsaved contact changes?")) return;
+      const el = document.getElementById("drawer-edit-contact");
+      if (el) el.style.display = "none";
+    }
+
+    function submitEditContact() {
+      const c = data.contacts.find(x => x.id === editContactId);
+      if (!c) return;
+      const name = (document.getElementById("ec-name").value || "").trim();
+      const phone = (document.getElementById("ec-phone").value || "").trim();
+      const accId = document.getElementById("ec-acc").value;
+      const makePrimary = document.getElementById("ec-primary").checked;
+      const err = document.getElementById("ec-err");
+      if (!name || !phone || !accId) {
+        err.textContent = "Full Name, Phone Number, and Account are required.";
+        err.style.display = "block";
+        return;
+      }
+
+      if (makePrimary) {
+        const existingPrimary = data.contacts.find(x => x.id !== c.id && x.accountId === accId && x.isPrimary);
+        if (existingPrimary && !confirm(`Replace ${existingPrimary.name} as the Primary Contact for this Account with ${name}?`)) return;
+        if (existingPrimary) existingPrimary.isPrimary = false;
+      }
+
+      err.style.display = "none";
+      const desigSel = document.getElementById("ec-desig").value;
+      c.name = name;
+      c.designation = desigSel === "Other" ? (document.getElementById("ec-desig-custom").value || "").trim() : desigSel;
+      c.department = document.getElementById("ec-dept").value;
+      c.phone = document.getElementById("ec-cc").value + " " + phone;
+      c.email = (document.getElementById("ec-email").value || "").trim();
+      c.accountId = accId;
+      c.isPrimary = makePrimary;
+      c.notes = (document.getElementById("ec-notes").value || "").trim();
+
+      if (data.activitiesList) {
+        data.activitiesList.unshift({
+          id: "ACT-" + (data.activitiesList.length + 1),
+          type: "Note",
+          subject: "Contact Updated",
+          relatedType: "Contact",
+          relatedName: c.name,
+          owner: CURRENT_REP,
+          date: "2026-12-17",
+          time: "Just now",
+          status: "Completed",
+          notes: "Contact details updated by " + CURRENT_REP
+        });
+      }
+      editContactDirty = false;
+      closeEditContactDrawer(true);
       render();
+      showToast("Contact '" + c.name + "' updated");
     }
 
     function toggleContactSelect(id) {
@@ -5422,24 +5983,225 @@
     }
 
     function editDealPrompt(id) {
-      const d = data.deals.find(x => x.id === id);
-      if (!d) return;
-      const cfg = prompt("Core Configuration (CLASSIC, ELITE, PRO, PREMIUM, CUSTOMIZED):", d.configKey || "ELITE");
-      if (cfg && KNECT_PRICING.configurations[cfg.trim().toUpperCase()]) {
-        d.configKey = cfg.trim().toUpperCase();
-        const base = KNECT_PRICING.configurations[d.configKey].monthly;
-        if (base !== null) d.value = base;
+      openEditDealPage(id);
+    }
+
+    let editDealId = null;
+    let editDealDirty = false;
+    function openEditDealPage(id) {
+      editDealId = id;
+      editDealDirty = false;
+      navigate("edit-deal");
+    }
+
+    function renderEditDealPage(el) {
+      const d = data.deals.find(x => x.id === editDealId);
+      if (!d) { navigate("deals"); return; }
+      const isClosed = d.stage === "Closed Won" || d.stage === "Closed Lost";
+      const roomBands = ["1–10 Rooms", "11–25 Rooms", "26–40 Rooms", "41–50 Rooms", "51–60 Rooms", "61–85 Rooms", "86–100 Rooms", "100+ Rooms"];
+      const configs = ["CLASSIC", "ELITE", "PRO", "PREMIUM", "CUSTOMIZED"];
+      const addonsList = ["Point of Sale", "Expense Manager", "Stock & Inventory Management"];
+      const stages = [...PIPELINE_STAGES, "Closed Won", "Closed Lost"];
+      const owners = ["Ananya Rao", "Rohan Verma", "Meera Nair"];
+      const curCfg = d.configKey || "ELITE";
+      const curAddons = d.addons || [];
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();cancelEditDeal();" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← ${d.hotel} – KnectHotel</a>
+              <span style="margin:0 6px;">/</span><span>Edit Deal</span>
+            </div>
+            <h1 class="page-title">Edit Deal</h1>
+            <p class="page-subtitle">Update the opportunity, PMS configuration, and sales information.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-secondary" onclick="cancelEditDeal()">← Back to Deal Details</button>
+          </div>
+        </div>
+
+        ${isClosed ? `<div class="card" style="margin-bottom:16px;background:#FFFBEB;border-color:#FDE68A;color:#92400E;font-size:12.5px;">This deal is <strong>${d.stage}</strong>. Closure status is locked to preserve historical commercial records.</div>` : ""}
+
+        <div class="grid-2" style="align-items:start;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div class="card-title">1. Deal Information</div></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="grid-column:span 2;">
+                  <label class="form-label">Deal Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="ed-name" type="text" class="form-control" value="${d.hotel} – KnectHotel" oninput="editDealDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">Account <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ed-acc" class="form-control" onchange="editDealDirty=true;updateEditDealContacts();">
+                    ${data.accounts.map(a => `<option value="${a.name}" ${a.name === d.hotel ? "selected" : ""}>${a.name}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Primary Contact <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ed-con" class="form-control" onchange="editDealDirty=true;"></select>
+                </div>
+                <div>
+                  <label class="form-label">Deal Owner <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ed-owner" class="form-control" onchange="editDealDirty=true;">
+                    ${owners.map(o => `<option value="${o}" ${d.owner === o ? "selected" : ""}>${o}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Deal Stage</label>
+                  <select id="ed-stage" class="form-control" ${isClosed ? "disabled" : ""} onchange="editDealDirty=true;">
+                    ${stages.map(s => `<option value="${s}" ${d.stage === s ? "selected" : ""}>${s}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Expected Close Date</label>
+                  <input id="ed-close" type="date" class="form-control" value="${d.closeDate || "2026-12-30"}" onchange="editDealDirty=true;" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">4. Sales Information &amp; Notes</div></div>
+              <label class="form-label">Internal Notes</label>
+              <textarea id="ed-notes" class="form-control" style="height:72px;padding:8px 12px;resize:none;" placeholder="Internal sales notes..." oninput="editDealDirty=true;">${d.notes || ""}</textarea>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div class="card-title">2. PMS Configuration</div></div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <label class="form-label">Room Capacity</label>
+                  <select id="ed-rooms" class="form-control" onchange="editDealDirty=true;">
+                    ${roomBands.map(r => `<option value="${r}" ${(d.roomBand || "41–50 Rooms") === r ? "selected" : ""}>${r}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Core Software Configuration</label>
+                  <select id="ed-cfg" class="form-control" onchange="editDealDirty=true;updateEditDealPricing();">
+                    ${configs.map(c => `<option value="${c}" ${curCfg === c ? "selected" : ""}>${c}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Additional Modules</label>
+                  <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+                    ${addonsList.map(a => `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" class="ed-addon" value="${a}" ${curAddons.includes(a) ? "checked" : ""} onchange="editDealDirty=true;updateEditDealPricing();" />${a}</label>`).join("")}
+                  </div>
+                </div>
+                <div id="ed-custom-wrap" style="display:${curCfg === "CUSTOMIZED" ? "block" : "none"};">
+                  <label class="form-label">Custom Requirements</label>
+                  <textarea id="ed-custom-req" class="form-control" style="height:60px;padding:8px 12px;resize:none;" oninput="editDealDirty=true;">${d.customRequirements || ""}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div class="card-title">3. Pricing Summary</div></div>
+              <div id="ed-pricing" style="font-size:12.5px;display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div id="ed-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button class="btn-secondary" onclick="cancelEditDeal()">Cancel</button>
+              <button class="btn-primary" onclick="submitEditDeal()">Save Changes</button>
+            </div>
+          </div>
+        </div>
+      `;
+      updateEditDealContacts(d.contact);
+      updateEditDealPricing();
+    }
+
+    function updateEditDealContacts(preferred) {
+      const accName = document.getElementById("ed-acc")?.value;
+      const conSel = document.getElementById("ed-con");
+      if (!conSel) return;
+      const acc = data.accounts.find(a => a.name === accName);
+      const list = acc ? data.contacts.filter(c => c.accountId === acc.id) : data.contacts;
+      conSel.innerHTML = list.length
+        ? list.map(c => `<option value="${c.name}" ${preferred === c.name ? "selected" : ""}>${c.name} (${c.designation || "Contact"})</option>`).join("")
+        : `<option value="">No contacts for this account</option>`;
+    }
+
+    function updateEditDealPricing() {
+      const cfg = document.getElementById("ed-cfg")?.value || "ELITE";
+      const customWrap = document.getElementById("ed-custom-wrap");
+      if (customWrap) customWrap.style.display = cfg === "CUSTOMIZED" ? "block" : "none";
+      const box = document.getElementById("ed-pricing");
+      if (!box) return;
+      if (cfg === "CUSTOMIZED") {
+        box.innerHTML = `<div style="color:var(--text-muted);">Pricing Pending · Custom quotation required.</div>`;
+        return;
       }
-      const close = prompt("Expected Close Date (YYYY-MM-DD):", d.closeDate || "2026-12-30");
-      if (close !== null) d.closeDate = close.trim();
-      render();
+      const corePrice = KNECT_PRICING.configurations[cfg]?.monthly || 0;
+      const selAddons = [...document.querySelectorAll(".ed-addon:checked")].map(x => x.value);
+      const addonPrice = selAddons.reduce((s, a) => s + (KNECT_PRICING.addons?.[a]?.monthly || 999), 0);
+      const sub = corePrice + addonPrice;
+      const gst = Math.round(sub * 0.18);
+      const total = sub + gst;
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;"><span>Core Configuration (${cfg}):</span><strong class="tabular-nums">${formatINR(corePrice)}/mo</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Additional Modules (${selAddons.length}):</span><strong class="tabular-nums">${formatINR(addonPrice)}/mo</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Subtotal:</span><strong class="tabular-nums">${formatINR(sub)}/mo</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>GST (18%):</span><strong class="tabular-nums">${formatINR(gst)}/mo</strong></div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-primary);padding-top:6px;margin-top:2px;"><strong>Estimated Monthly Total:</strong><strong class="tabular-nums" style="color:var(--gold);">${formatINR(total)}/mo</strong></div>
+      `;
+    }
+
+    function cancelEditDeal() {
+      if (editDealDirty && !confirm("Discard unsaved deal changes?")) return;
+      openDealDetail(editDealId);
+    }
+
+    function submitEditDeal() {
+      const d = data.deals.find(x => x.id === editDealId);
+      if (!d) return;
+      const acc = document.getElementById("ed-acc").value;
+      const con = document.getElementById("ed-con").value;
+      const owner = document.getElementById("ed-owner").value;
+      const err = document.getElementById("ed-err");
+      if (!acc || !con || !owner) { err.textContent = "Account, Primary Contact, and Deal Owner are required."; err.style.display = "block"; return; }
+      err.style.display = "none";
+      d.hotel = acc;
+      d.contact = con;
+      d.owner = owner;
+      if (d.stage !== "Closed Won" && d.stage !== "Closed Lost") d.stage = document.getElementById("ed-stage").value;
+      d.closeDate = document.getElementById("ed-close").value || d.closeDate;
+      d.roomBand = document.getElementById("ed-rooms").value;
+      d.configKey = document.getElementById("ed-cfg").value;
+      d.addons = [...document.querySelectorAll(".ed-addon:checked")].map(x => x.value);
+      d.notes = (document.getElementById("ed-notes").value || "").trim();
+      if (d.configKey === "CUSTOMIZED") {
+        d.quotationRequired = true;
+        d.customRequirements = (document.getElementById("ed-custom-req").value || "").trim();
+      } else {
+        d.quotationRequired = false;
+        const corePrice = KNECT_PRICING.configurations[d.configKey]?.monthly || 0;
+        const addonPrice = d.addons.reduce((s, a) => s + (KNECT_PRICING.addons?.[a]?.monthly || 999), 0);
+        d.value = Math.round((corePrice + addonPrice) * 1.18);
+      }
+      d.timeline = d.timeline || [];
+      d.timeline.unshift({ type: "Deal Updated", desc: "Opportunity details and configuration updated.", user: CURRENT_REP, time: "Just now" });
+      editDealDirty = false;
+      openDealDetail(d.id);
+      showToast("Deal '" + d.hotel + " – KnectHotel' updated");
     }
 
     function changeDealOwnerPrompt(id) {
       const d = data.deals.find(x => x.id === id);
       if (!d) return;
-      const owner = prompt("Assign Deal Owner (Ananya Rao, Rohan Verma, Meera Nair):", d.owner);
-      if (owner && owner.trim()) { d.owner = owner.trim(); render(); }
+      openCrmFormModal({
+        title: "Assign Deal Owner",
+        subtitle: d.hotel + " – KnectHotel",
+        submitLabel: "Assign Owner",
+        fields: [{ id: "owner", label: "Deal Owner", type: "select", value: d.owner, options: ["Ananya Rao", "Rohan Verma", "Meera Nair"], required: true }],
+        onSubmit: () => {
+          d.owner = document.getElementById("cfm-owner").value;
+          render(); showToast("Deal owner updated");
+        }
+      });
     }
 
     function createDealPrompt(accId = "", conId = "") {
@@ -6689,7 +7451,7 @@
                     <tr>
                       <td><a href="#" onclick="event.preventDefault();openActivityDetailDrawer('${a.id}');" style="color:var(--text-primary);font-weight:700;text-decoration:none;">${a.subject}</a></td>
                       <td><span class="badge badge-stone">${a.type}</span></td>
-                      <td><a href="#" onclick="event.preventDefault();openDetail('${a.relatedName}','${a.relatedType}','Owner: ${a.owner}','${a.notes}');" style="color:var(--cta-dark);font-weight:600;text-decoration:none;">${a.relatedName}</a> <span style="font-size:10.5px;color:var(--text-muted);">(${a.relatedType})</span></td>
+                      <td><a href="#" onclick="event.preventDefault();openDetail('${a.relatedName}','${a.relatedType}','Owner: ${a.owner}','${a.notes}');" style="color:var(--text-primary);font-weight:600;text-decoration:none;">${a.relatedName}</a> <span style="font-size:10.5px;color:var(--text-muted);">(${a.relatedType})</span></td>
                       <td>${a.owner}</td>
                       <td class="tabular-nums">${formatActivityDateTime(a.dateTime)}</td>
                       <td>
@@ -7221,7 +7983,7 @@
         return `
                     <tr>
                       <td><a href="#" onclick="event.preventDefault();openTaskDetailDrawer('${t.id}');" style="color:var(--text-primary);font-weight:700;text-decoration:none;">${t.subject}</a></td>
-                      <td><a href="#" onclick="event.preventDefault();navigateToRelatedRecord('${t.relatedType}','${t.relatedName.replace(/'/g, "\\'")}');" style="color:var(--cta-dark);font-weight:600;text-decoration:none;">${t.relatedName}</a> <span style="font-size:10.5px;color:var(--text-muted);">(${t.relatedType})</span></td>
+                      <td><a href="#" onclick="event.preventDefault();navigateToRelatedRecord('${t.relatedType}','${t.relatedName.replace(/'/g, "\\'")}');" style="color:var(--text-primary);font-weight:600;text-decoration:none;">${t.relatedName}</a> <span style="font-size:10.5px;color:var(--text-muted);">(${t.relatedType})</span></td>
                       <td class="tabular-nums">${formatActivityDateTime(t.dueDateTime)}</td>
                       <td><span class="badge ${priBadge}">${t.priority}</span></td>
                       <td>${t.owner}</td>
@@ -7435,7 +8197,7 @@
           <div class="card-header"><div class="card-title">Report Categories</div></div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
             ${categories.map(c => `
-              <div onclick="navigate('${c.view}')" style="border:1px solid var(--border-primary);border-radius:10px;padding:12px 14px;background:var(--bg-app);display:flex;flex-direction:column;justify-content:space-between;gap:10px;cursor:pointer;transition:border-color 0.15s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-primary)'">
+              <div onclick="navigate('${c.view}')" style="border:1px solid var(--border-primary);border-radius:10px;padding:12px 14px;background:#FFFFFF;display:flex;flex-direction:column;justify-content:space-between;gap:10px;cursor:pointer;transition:border-color 0.15s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-primary)'">
                 <div>
                   <div style="font-weight:700;font-size:13px;color:var(--text-primary);margin-bottom:4px;">${c.title}</div>
                   <div style="font-size:11.5px;color:var(--text-muted);line-height:1.4;">${c.desc}</div>
@@ -7587,6 +8349,20 @@
             </div>
           </div>
 
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Lead Lifecycle Statuses</div>
+                <div class="card-meta">These statuses are used throughout CRM workflows and reports. They are currently managed by the CRM system.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${["New", "Contacted", "Qualified", "Nurture", "Disqualified", "Converted"].map(st => `<span class="badge badge-stone">${st}</span>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
           <div class="card">
             <div class="card-header">
               <div>
@@ -8679,9 +9455,10 @@
       const isSuperAdmin = state.role === "admin" || state.role === "super_admin";
       const isManager = !isRep && !isSuperAdmin;
 
+      const roleLabel = isSuperAdmin ? "Super Admin" : isManager ? "Sales Manager" : "Sales Rep";
       const rolePreviewHtml = `
         <div style="display:flex;align-items:center;gap:6px;">
-          <span style="font-size:10.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;">Preview Mode</span>
+          <span style="font-size:10.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;" title="Prototype preview only — production uses authenticated user permissions">Previewing: <strong style="color:var(--text-primary);">${roleLabel}</strong></span>
           <div class="seg-control">
             <button class="${isSuperAdmin ? 'active' : ''}" onclick="state.role='super_admin';render();">Super Admin</button>
             <button class="${isManager ? 'active' : ''}" onclick="state.role='manager';render();">Sales Manager</button>
@@ -8755,6 +9532,7 @@
           </div>
           <div class="header-actions" style="flex-wrap:wrap;">
             ${rolePreviewHtml}
+            <button class="btn-secondary" onclick="navigate('sales-teams')">Sales Teams →</button>
             ${isSuperAdmin ? `<button class="btn-primary" onclick="openAddMemberDrawer()"><i data-lucide="plus" style="width:14px;height:14px;"></i> Add Team Member</button>` : ""}
           </div>
         </div>
@@ -8899,11 +9677,11 @@
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
                 <div>
                   <label class="form-label">Full Name <span style="color:var(--rose-text);">*</span></label>
-                  <input id="am-name" type="text" class="search-input" style="width:100%;text-align:left;font-family:'Manrope',sans-serif;text-transform:capitalize;padding-left:12px;" placeholder="E.g. Kabir Sharma" oninput="addMemberDirty=true;" />
+                  <input id="am-name" type="text" class="form-control" style="text-transform:capitalize;" placeholder="E.g. Kabir Sharma" oninput="addMemberDirty=true;" />
                 </div>
                 <div>
                   <label class="form-label">Work Email <span style="color:var(--rose-text);">*</span></label>
-                  <input id="am-email" type="email" class="search-input" style="width:100%;text-align:left;font-family:'Manrope',sans-serif;padding-left:12px;" placeholder="Kabir@knecthotel.com" oninput="addMemberDirty=true;" />
+                  <input id="am-email" type="email" class="form-control" placeholder="Kabir@knecthotel.com" oninput="addMemberDirty=true;" />
                 </div>
                 <div style="grid-column:span 2;">
                   <label class="form-label">Phone Number</label>
@@ -8914,7 +9692,7 @@
                       <option value="+44">+44</option>
                       <option value="+971">+971</option>
                     </select>
-                    <input id="am-phone" type="tel" class="search-input" style="flex:1;text-align:left;font-family:'Manrope',sans-serif;padding-left:12px;" placeholder="98765 43210" oninput="addMemberDirty=true;" />
+                    <input id="am-phone" type="tel" class="form-control" style="flex:1;" placeholder="98765 43210" oninput="addMemberDirty=true;" />
                   </div>
                 </div>
               </div>
@@ -9154,19 +9932,12 @@
               ${memberActs.length ? `
                 <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
                   ${memberActs.slice(0, 4).map(a => {
-        const rel = a.related || a.relatedName || "No linked record";
-        const dt = [a.date, a.time].filter(Boolean).join(" ") || a.dateTime || "—";
-        return `
-                    <div style="padding-bottom:8px;border-bottom:1px solid var(--border-primary);">
-                      <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <strong>${a.subject || "Activity"}</strong>
-                        <span class="badge badge-stone">${a.type || "Note"}</span>
-                      </div>
-                      <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${rel} · ${dt}${a.outcome ? " · " + a.outcome : ""}</div>
-                    </div>`;
+                    const rel = a.related || a.relatedName || "No linked record";
+                    const dt = [a.date, a.time].filter(Boolean).join(" ") || a.dateTime || "—";
+                    return '<div style="padding-bottom:8px;border-bottom:1px solid var(--border-primary);"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (a.subject || "Activity") + '</strong><span class="badge badge-stone">' + (a.type || "Note") + '</span></div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + rel + ' · ' + dt + (a.outcome ? ' · ' + a.outcome : '') + '</div></div>';
                   }).join("")}
                 </div>
-              ` : `<div class="empty-state" style="padding:20px 10px;">No recent activities recorded for this member.</div>`}
+              ` : '<div class="empty-state" style="padding:20px 10px;">No recent activities recorded for this member.</div>'}
             </div>
           </div>
         </div>
@@ -9854,6 +10625,1748 @@
       }, 200);
     }
 
+    const salesTeamsData = [
+      { id: "st1", name: "Enterprise Sales", manager: "Meera Nair", status: "Active" },
+      { id: "st2", name: "Inside Sales", manager: "Vikramaditya Singh", status: "Active" },
+      { id: "st3", name: "Key Accounts", manager: "", status: "Inactive" }
+    ];
+
+    const salesTeamsUI = { tab: "All", search: "", manager: "All", status: "All", selectedTeamId: null };
+
+    function openTeamDetail(id) {
+      salesTeamsUI.selectedTeamId = id;
+      navigate("team-detail");
+    }
+
+    function renderSalesTeams(el) {
+      const isRep = state.role === "rep";
+      const isSuperAdmin = state.role === "admin" || state.role === "super_admin";
+      const isManager = !isRep && !isSuperAdmin;
+
+      const roleLabel = isSuperAdmin ? "Super Admin" : isManager ? "Sales Manager" : "Sales Rep";
+      const rolePreviewHtml = `
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:10.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;" title="Prototype preview only — production uses authenticated user permissions">Previewing: <strong style="color:var(--text-primary);">${roleLabel}</strong></span>
+          <div class="seg-control">
+            <button class="${isSuperAdmin ? 'active' : ''}" onclick="state.role='super_admin';render();">Super Admin</button>
+            <button class="${isManager ? 'active' : ''}" onclick="state.role='manager';render();">Sales Manager</button>
+            <button class="${isRep ? 'active' : ''}" onclick="state.role='rep';render();">Sales Rep</button>
+          </div>
+        </div>
+      `;
+
+      if (isRep) {
+        el.innerHTML = `
+          <div class="page-header">
+            <div><h1 class="page-title">Sales Teams</h1><p class="page-subtitle">Manage sales teams, managers and team assignments.</p></div>
+            <div class="header-actions">${rolePreviewHtml}</div>
+          </div>
+          <div class="card empty-state" style="padding:40px 20px;">
+            <strong>Access Restricted</strong>
+            <div style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">Sales Representatives do not have access to team administration.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const scopedTeams = isManager ? salesTeamsData.filter(t => t.name === "Enterprise Sales") : salesTeamsData;
+      const teams = scopedTeams.map(t => {
+        const mems = teamMembersData.filter(m => m.team === t.name && (t.status !== "Active" || m.status === "Active"));
+        const memNames = mems.map(m => m.name);
+        const assignedLeads = data.leads.filter(l => memNames.includes(l.owner)).length;
+        const activeDeals = data.deals.filter(d => memNames.includes(d.owner) && !d.stage.startsWith("Closed")).length;
+        return { ...t, memberCount: mems.length, assignedLeads, activeDeals };
+      });
+
+      const activeTeamNames = salesTeamsData.filter(t => t.status === "Active").map(t => t.name);
+      const unassignedMembers = teamMembersData.filter(m => m.status === "Active" && (!m.team || !activeTeamNames.includes(m.team))).length;
+
+      const tabFiltered = teams.filter(t => {
+        if (salesTeamsUI.tab === "Active") return t.status === "Active";
+        if (salesTeamsUI.tab === "Inactive") return t.status === "Inactive";
+        return true;
+      });
+
+      const filtered = tabFiltered.filter(t =>
+        (!salesTeamsUI.search || t.name.toLowerCase().includes(salesTeamsUI.search.toLowerCase())) &&
+        (salesTeamsUI.manager === "All" || (t.manager || "Unassigned") === salesTeamsUI.manager)
+      );
+
+      const managersList = [...new Set(teams.map(t => t.manager || "Unassigned"))];
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('settings');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Team &amp; Sales Assignments</a>
+              <span style="margin:0 6px;">/</span><span>Sales Teams</span>
+            </div>
+            <h1 class="page-title">Sales Teams</h1>
+            <p class="page-subtitle">Manage sales teams, managers and team assignments.</p>
+          </div>
+          <div class="header-actions" style="flex-wrap:wrap;">
+            ${rolePreviewHtml}
+            ${isSuperAdmin ? `<button class="btn-primary" onclick="openCreateTeamDrawer()"><i data-lucide="plus" style="width:14px;height:14px;"></i> Create Team</button>` : ""}
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card" onclick="salesTeamsUI.tab='All';render();"><div class="kpi-top"><span class="kpi-label">Total Teams</span></div><div class="kpi-val tabular-nums">${teams.length}</div><div class="kpi-sub">Configured sales teams</div></div>
+          <div class="kpi-card" onclick="salesTeamsUI.tab='Active';render();"><div class="kpi-top"><span class="kpi-label">Active Teams</span></div><div class="kpi-val tabular-nums">${teams.filter(t => t.status === "Active").length}</div><div class="kpi-sub">Currently active</div></div>
+          <div class="kpi-card" onclick="navigate('settings')"><div class="kpi-top"><span class="kpi-label">Total Members</span></div><div class="kpi-val tabular-nums">${teams.reduce((s, t) => s + t.memberCount, 0)}</div><div class="kpi-sub">Assigned to teams</div></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Unassigned Members</span></div><div class="kpi-val tabular-nums">${unassignedMembers}</div><div class="kpi-sub">Active without primary team</div></div>
+        </div>
+
+        <div class="tab-bar">
+          ${[
+            { key: "All", label: "All Teams", cnt: teams.length },
+            { key: "Active", label: "Active Teams", cnt: teams.filter(t => t.status === "Active").length },
+            { key: "Inactive", label: "Inactive Teams", cnt: teams.filter(t => t.status === "Inactive").length }
+          ].map(t => `<button class="tab-btn ${salesTeamsUI.tab === t.key ? "active" : ""}" onclick="salesTeamsUI.tab='${t.key}';render();">${t.label} <span class="nav-badge tabular-nums" style="margin-left:4px;">${t.cnt}</span></button>`).join("")}
+        </div>
+
+        <div class="leads-toolbar" style="background:var(--bg-card);border:1px solid var(--border-primary);border-radius:12px;padding:10px 14px;margin-bottom:16px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;">
+            <input type="text" class="search-input" style="max-width:240px;text-align:left;font-family:'Manrope',sans-serif;padding-left:12px;" placeholder="Search by team name..." value="${salesTeamsUI.search}" oninput="salesTeamsUI.search=this.value;render();" />
+            <select class="select-input" onchange="salesTeamsUI.manager=this.value;render();">
+              ${["All", ...managersList].map(m => `<option value="${m}" ${salesTeamsUI.manager === m ? "selected" : ""}>${m === "All" ? "Team Manager: All" : m}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Team Name</th><th>Team Manager</th><th>Team Members</th><th>Assigned Leads</th><th>Active Deals</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${filtered.map(t => `
+                  <tr>
+                    <td><a href="#" title="Open Team Details" onclick="event.preventDefault();openTeamDetail('${t.id}');" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='var(--text-primary)'" style="color:var(--text-primary);font-weight:700;text-decoration:none;transition:color 0.15s;">${t.name}</a></td>
+                    <td>${t.manager || '<span style="color:var(--text-muted);">Unassigned</span>'}</td>
+                    <td class="tabular-nums">${t.memberCount}</td>
+                    <td class="tabular-nums">${t.assignedLeads}</td>
+                    <td class="tabular-nums">${t.activeDeals}</td>
+                    <td><span class="badge ${t.status === "Active" ? "badge-emerald" : "badge-stone"}">${t.status}</span></td>
+                    <td>
+                      <button type="button" class="btn-secondary btn-sm" style="width:28px;height:28px;padding:0;justify-content:center;" title="Actions" onclick="openActionMenu(event, [
+                        { label: 'View Details', onClick: () => openTeamDetail('${t.id}') },
+                        { label: 'Manage Team Members', onClick: () => openManageTeamMembersDrawer('${t.id}') }
+                        ${isSuperAdmin ? `,
+                        { label: 'Edit Team', onClick: () => openEditTeamDrawer('${t.id}') },
+                        { label: '${t.status === "Active" ? "Deactivate Team" : "Activate Team"}', danger: ${t.status === "Active"}, color: '${t.status === "Active" ? "" : "#FF6A00"}', onClick: () => { const tm = salesTeamsData.find(x => x.id === '${t.id}'); if (tm && confirm('${t.status === "Active" ? "Deactivate" : "Activate"} ${t.name}? Historical records and members will be preserved.')) { tm.status = tm.status === 'Active' ? 'Inactive' : 'Active'; render(); showToast('Team status updated'); } } }` : ""}
+                      ])">⋮</button>
+                    </td>
+                  </tr>
+                `).join("") || `<tr><td colspan="7" class="empty-state">No sales teams match the selected filters.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    let createTeamSelectedIds = [];
+    function openCreateTeamDrawer() {
+      const isSuperAdmin = state.role === "admin" || state.role === "super_admin";
+      if (!isSuperAdmin) { showToast("Only Super Admins can create teams."); return; }
+      createTeamSelectedIds = [];
+      let el = document.getElementById("drawer-create-team");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-create-team";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) el.style.display = "none"; });
+        document.body.appendChild(el);
+      }
+      const activeMgrs = teamMembersData.filter(m => m.role === "Sales Manager" && m.status === "Active");
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:580px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">Create Team</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Set up a sales team and assign its manager and members.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="document.getElementById('drawer-create-team').style.display='none'">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">1. Team Information</div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <label class="form-label">Team Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="crt-name" type="text" class="form-control" placeholder="e.g. Strategic Accounts" oninput="validateCreateTeamName()" />
+                  <div id="crt-name-err" style="display:none;font-size:11.5px;color:var(--rose-text);margin-top:4px;font-weight:600;"></div>
+                </div>
+                <div>
+                  <label class="form-label">Description</label>
+                  <textarea id="crt-desc" class="form-control" style="height:64px;padding:8px 12px;resize:none;" placeholder="Optional team description..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">2. Team Manager</div>
+              <label class="form-label">Team Manager</label>
+              <select id="crt-mgr" class="form-control">
+                <option value="">Select a team manager</option>
+                ${activeMgrs.map(m => `<option value="${m.name}">${m.name} (${m.email})</option>`).join("")}
+              </select>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span style="font-size:14px;font-weight:700;">3. Team Members</span>
+                <span id="crt-mem-cnt" style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Selected: 0</span>
+              </div>
+              <div id="crt-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+              <input id="crt-mem-search" type="text" class="form-control" placeholder="Search and add sales representatives..." oninput="renderCreateTeamMemberList()" />
+              <div id="crt-mem-list" style="margin-top:8px;max-height:160px;overflow-y:auto;border:1px solid var(--border-primary);border-radius:8px;background:#FFFFFF;"></div>
+            </div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="document.getElementById('drawer-create-team').style.display='none'">Cancel</button>
+            <button id="crt-submit" class="btn-primary" disabled onclick="submitCreateTeam()">Create Team</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+      renderCreateTeamMemberList();
+    }
+
+    function validateCreateTeamName() {
+      const val = (document.getElementById("crt-name")?.value || "").trim();
+      const errEl = document.getElementById("crt-name-err");
+      const btn = document.getElementById("crt-submit");
+      const dup = salesTeamsData.some(t => t.name.toLowerCase() === val.toLowerCase());
+      if (!val) { errEl.style.display = "none"; btn.disabled = true; return false; }
+      if (dup) { errEl.textContent = "A team with this name already exists."; errEl.style.display = "block"; btn.disabled = true; return false; }
+      errEl.style.display = "none"; btn.disabled = false; return true;
+    }
+
+    function renderCreateTeamMemberList() {
+      const q = (document.getElementById("crt-mem-search")?.value || "").trim().toLowerCase();
+      const listEl = document.getElementById("crt-mem-list"), chipsEl = document.getElementById("crt-chips"), cntEl = document.getElementById("crt-mem-cnt");
+      if (!listEl || !chipsEl || !cntEl) return;
+      const activeTeamNames = salesTeamsData.filter(t => t.status === "Active").map(t => t.name);
+      const reps = teamMembersData.filter(m => m.role === "Sales Representative" && m.status === "Active" && (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)));
+      cntEl.textContent = "Selected: " + createTeamSelectedIds.length;
+      chipsEl.innerHTML = createTeamSelectedIds.map(id => {
+        const m = teamMembersData.find(x => x.id === id);
+        return m ? `<span class="badge badge-stone" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;">${m.name}<button type="button" onclick="toggleCreateTeamMember('${m.id}')" style="border:none;background:none;cursor:pointer;padding:0;font-weight:700;color:var(--text-muted);">✕</button></span>` : "";
+      }).join("");
+      listEl.innerHTML = reps.length ? reps.map(m => {
+        const hasPrimary = m.team && activeTeamNames.includes(m.team);
+        const isSel = createTeamSelectedIds.includes(m.id);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-primary);font-size:12px;${hasPrimary ? "opacity:0.55;" : "cursor:pointer;"}" ${!hasPrimary ? `onclick="toggleCreateTeamMember('${m.id}')"` : ""}><div><strong>${m.name}</strong><div style="font-size:11px;color:var(--text-muted);">${m.email}</div></div><span class="badge ${isSel ? "badge-emerald" : "badge-stone"}">${isSel ? "Selected" : hasPrimary ? "Assigned: " + m.team : "Available"}</span></div>`;
+      }).join("") : `<div style="padding:12px;font-size:12px;color:var(--text-muted);text-align:center;">No matching active Sales Representatives.</div>`;
+    }
+
+    function toggleCreateTeamMember(id) {
+      const idx = createTeamSelectedIds.indexOf(id);
+      if (idx >= 0) createTeamSelectedIds.splice(idx, 1);
+      else createTeamSelectedIds.push(id);
+      renderCreateTeamMemberList();
+    }
+
+    function submitCreateTeam() {
+      if (!validateCreateTeamName()) return;
+      const name = (document.getElementById("crt-name").value || "").trim(), manager = document.getElementById("crt-mgr").value || "", btn = document.getElementById("crt-submit");
+      btn.disabled = true; btn.textContent = "Creating...";
+      setTimeout(() => {
+        salesTeamsData.unshift({ id: "st" + (salesTeamsData.length + 1), name, manager, status: "Active" });
+        createTeamSelectedIds.forEach(id => { const m = teamMembersData.find(x => x.id === id); if (m) m.team = name; });
+        document.getElementById("drawer-create-team").style.display = "none";
+        render();
+        showToast("Team '" + name + "' created");
+      }, 200);
+    }
+
+    function renderTeamDetail(el) {
+      const isRep = state.role === "rep";
+      const isSuperAdmin = state.role === "admin" || state.role === "super_admin";
+      const isManager = !isRep && !isSuperAdmin;
+      const t = salesTeamsData.find(x => x.id === salesTeamsUI.selectedTeamId) || salesTeamsData[0];
+
+      if (isRep || (isManager && t.name !== "Enterprise Sales")) {
+        el.innerHTML = `
+          <div class="page-header">
+            <div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+                <a href="#" onclick="event.preventDefault();navigate('sales-teams');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Sales Teams</a>
+              </div>
+              <h1 class="page-title">Team Details</h1>
+            </div>
+          </div>
+          <div class="card empty-state" style="padding:40px 20px;">
+            <strong>Access Restricted</strong>
+            <div style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">You do not have permission to view this team's details.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const members = teamMembersData.filter(m => m.team === t.name && (t.status !== "Active" || m.status === "Active"));
+      const memNames = members.map(m => m.name);
+      const assignedLeads = data.leads.filter(l => memNames.includes(l.owner)).length;
+      const activeDeals = data.deals.filter(d => memNames.includes(d.owner) && !d.stage.startsWith("Closed")).length;
+      const overdueTasks = (data.tasksList || []).filter(tk => memNames.includes(tk.owner) && tk.status !== "Completed" && tk.status !== "Cancelled" && (tk.dueDate || "") < "2026-12-16").length;
+
+      const teamEvents = [
+        ...(data.teamChangeAuditLog || []).filter(e => e.prevTeam === t.name || e.newTeam === t.name).map(e => ({ desc: `${e.member} moved from ${e.prevTeam} to ${e.newTeam}`, by: e.changedBy, at: e.at })),
+        ...(data.reassignAuditLog || []).map(e => ({ desc: `Reassigned ${e.total} ${e.types} from ${e.from} to ${e.to}`, by: "Admin", at: e.at }))
+      ].slice(0, 5);
+
+      el.innerHTML = `
+        <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px;">
+          <a href="#" onclick="event.preventDefault();navigate('settings');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">Team &amp; Sales Assignments</a>
+          <span style="margin:0 6px;">/</span>
+          <a href="#" onclick="event.preventDefault();navigate('sales-teams');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">Sales Teams</a>
+          <span style="margin:0 6px;">/</span>
+          <span>${t.name}</span>
+        </div>
+
+        <!-- 1. Page Header -->
+        <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h1 class="page-title" style="margin:0;font-size:20px;">${t.name}</h1>
+              <span class="badge ${t.status === "Active" ? "badge-emerald" : "badge-stone"}">${t.status}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">${t.desc || "Regional sales team managing hotel PMS opportunities."} · Created ${t.created || "10 Jan 2026"}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${isSuperAdmin ? `<button class="btn-secondary" onclick="openEditTeamDrawer('${t.id}')">Edit Team</button>` : ""}
+            <button class="btn-secondary" onclick="openManageTeamMembersDrawer('${t.id}')">Manage Members</button>
+            ${isSuperAdmin ? `
+              <button type="button" class="btn-secondary btn-sm" style="width:32px;height:32px;padding:0;justify-content:center;" title="More Actions" onclick="openActionMenu(event, [
+                { label: '${t.status === "Active" ? "Deactivate Team" : "Activate Team"}', danger: ${t.status === "Active"}, color: '${t.status === "Active" ? "" : "#FF6A00"}', onClick: () => { const tm = salesTeamsData.find(x => x.id === '${t.id}'); if (tm && confirm('${t.status === "Active" ? "Deactivate" : "Activate"} ${t.name}? Historical records and members will be preserved.')) { tm.status = tm.status === 'Active' ? 'Inactive' : 'Active'; render(); showToast('Team status updated'); } } }
+              ])">⋮</button>
+            ` : ""}
+          </div>
+        </div>
+
+        <!-- 2. Summary Cards -->
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Team Members</span></div><div class="kpi-val tabular-nums">${members.length}</div><div class="kpi-sub">Manager &amp; assigned reps</div></div>
+          <div class="kpi-card" onclick="navigate('leads')"><div class="kpi-top"><span class="kpi-label">Assigned Leads</span></div><div class="kpi-val tabular-nums">${assignedLeads}</div><div class="kpi-sub">Currently owned by team</div></div>
+          <div class="kpi-card" onclick="navigate('deals')"><div class="kpi-top"><span class="kpi-label">Active Deals</span></div><div class="kpi-val tabular-nums">${activeDeals}</div><div class="kpi-sub">Excludes closed deals</div></div>
+          <div class="kpi-card" onclick="navigate('tasks')"><div class="kpi-top"><span class="kpi-label">Overdue Tasks</span></div><div class="kpi-val tabular-nums" style="color:${overdueTasks > 0 ? "var(--rose-text)" : "var(--text-primary)"};">${overdueTasks}</div><div class="kpi-sub">Incomplete past due date</div></div>
+        </div>
+
+        <!-- 3. Team Overview + 5. Team Activity -->
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Team Overview</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12.5px;">
+              <div><div class="form-label">Team Manager</div>${t.manager ? `<strong>${t.manager}</strong>` : `<span style="color:var(--text-muted);">No manager assigned</span>`}</div>
+              <div><div class="form-label">Team Status</div><span class="badge ${t.status === "Active" ? "badge-emerald" : "badge-stone"}">${t.status}</span></div>
+              <div><div class="form-label">Created Date</div><span>${t.created || "10 Jan 2026"}</span></div>
+              <div style="grid-column:span 2;"><div class="form-label">Team Description</div><span>${t.desc || "Manages hotel PMS sales pipeline and customer onboarding."}</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Team Activity</div></div>
+            ${teamEvents.length ? `
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
+                ${teamEvents.map(ev => `
+                  <div style="padding-bottom:6px;border-bottom:1px solid var(--border-primary);">
+                    <div><strong>${ev.desc}</strong></div>
+                    <div style="font-size:11px;color:var(--text-muted);">By ${ev.by} · ${ev.at.slice(0, 16).replace("T", " ")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<div class="empty-state" style="padding:20px 10px;">No recent team events recorded.</div>`}
+          </div>
+        </div>
+
+        <!-- 4. Team Members Table -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--border-primary);">
+            <div class="card-title">Team Members (${members.length})</div>
+            <button class="btn-secondary btn-sm" onclick="teamAssignUI.team='${t.name}';navigate('settings');">Manage Members</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member Name</th><th>Role</th><th>Assigned Leads</th><th>Active Deals</th><th>Pending Tasks</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${members.map(m => {
+                  const ml = data.leads.filter(l => l.owner === m.name).length;
+                  const md = data.deals.filter(d => d.owner === m.name && !d.stage.startsWith("Closed")).length;
+                  const mt = (data.tasksList || []).filter(tk => tk.owner === m.name && (tk.status === "Pending" || tk.status === "In Progress")).length;
+                  return `
+                    <tr>
+                      <td><a href="#" onclick="event.preventDefault();openMemberDetail('${m.id}');" style="color:var(--text-primary);font-weight:700;text-decoration:none;">${m.name}</a><div style="font-size:11px;color:var(--text-muted);">${m.email}</div></td>
+                      <td>${m.role}</td>
+                      <td class="tabular-nums">${ml}</td>
+                      <td class="tabular-nums">${md}</td>
+                      <td class="tabular-nums">${mt}</td>
+                      <td><span class="badge ${m.status === "Active" ? "badge-emerald" : "badge-stone"}">${m.status}</span></td>
+                      <td>
+                        <button type="button" class="btn-secondary btn-sm" style="width:28px;height:28px;padding:0;justify-content:center;" onclick="openActionMenu(event, [
+                          { label: 'View Details', onClick: () => openMemberDetail('${m.id}') },
+                          { label: 'Reassign Records', onClick: () => openReassignDrawer('${m.id}') }
+                        ])">⋮</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("") || `<tr><td colspan="7" class="empty-state">No members currently assigned to this team.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    let editTeamId = null;
+    let editTeamDirty = false;
+    function openEditTeamDrawer(id) {
+      const isSuperAdmin = state.role === "admin" || state.role === "super_admin";
+      if (!isSuperAdmin) { showToast("Only Super Admins can edit teams."); return; }
+      const t = salesTeamsData.find(x => x.id === id);
+      if (!t) return;
+      editTeamId = id;
+      editTeamDirty = false;
+
+      let el = document.getElementById("drawer-edit-team");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-edit-team";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) closeEditTeamDrawer(); });
+        document.body.appendChild(el);
+      }
+
+      const activeMgrs = teamMembersData.filter(m => m.role === "Sales Manager" && m.status === "Active");
+      const memberCount = teamMembersData.filter(m => m.team === t.name && (t.status !== "Active" || m.status === "Active")).length;
+
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:580px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">Edit Team</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Update team information and manager assignment.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeEditTeamDrawer()">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">1. Team Information</div>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <label class="form-label">Team Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="edt-name" type="text" class="form-control" value="${t.name}" oninput="validateEditTeamForm()" />
+                  <div id="edt-name-err" style="display:none;font-size:11.5px;color:var(--rose-text);margin-top:4px;font-weight:600;"></div>
+                </div>
+                <div>
+                  <label class="form-label">Description</label>
+                  <textarea id="edt-desc" class="form-control" style="height:64px;padding:8px 12px;resize:none;" placeholder="Optional team description..." oninput="validateEditTeamForm()">${t.desc || ""}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">2. Team Manager</div>
+              <label class="form-label">Team Manager</label>
+              <select id="edt-mgr" class="form-control" onchange="validateEditTeamForm()">
+                <option value="">No manager assigned</option>
+                ${activeMgrs.map(m => `<option value="${m.name}" ${t.manager === m.name ? "selected" : ""}>${m.name} (${m.email})</option>`).join("")}
+              </select>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">Optional. You can assign a manager later.</div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;padding:12px 14px;">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">Team Members (${memberCount})</div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Team membership is managed separately.</div>
+                </div>
+                <button type="button" class="btn-secondary btn-sm" onclick="editTeamDirty=false;document.getElementById('drawer-edit-team').style.display='none';openManageTeamMembersDrawer('${t.id}');">Manage Members</button>
+              </div>
+            </div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="closeEditTeamDrawer()">Cancel</button>
+            <button id="edt-submit" class="btn-primary" disabled onclick="submitEditTeam()">Save Changes</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function validateEditTeamForm() {
+      const t = salesTeamsData.find(x => x.id === editTeamId);
+      if (!t) return false;
+      const name = (document.getElementById("edt-name")?.value || "").trim();
+      const desc = (document.getElementById("edt-desc")?.value || "").trim();
+      const mgr = document.getElementById("edt-mgr")?.value || "";
+      const errEl = document.getElementById("edt-name-err");
+      const btn = document.getElementById("edt-submit");
+
+      const changed = name !== t.name || desc !== (t.desc || "") || mgr !== (t.manager || "");
+      editTeamDirty = changed;
+
+      if (!name) {
+        errEl.textContent = "Team Name is required.";
+        errEl.style.display = "block";
+        btn.disabled = true;
+        return false;
+      }
+      const dup = salesTeamsData.some(x => x.id !== editTeamId && x.name.toLowerCase() === name.toLowerCase());
+      if (dup) {
+        errEl.textContent = "A team with this name already exists.";
+        errEl.style.display = "block";
+        btn.disabled = true;
+        return false;
+      }
+      errEl.style.display = "none";
+      btn.disabled = !changed;
+      return changed;
+    }
+
+    function closeEditTeamDrawer() {
+      if (editTeamDirty && !confirm("Discard unsaved changes?")) return;
+      const el = document.getElementById("drawer-edit-team");
+      if (el) el.style.display = "none";
+    }
+
+    function submitEditTeam() {
+      if (!validateEditTeamForm()) return;
+      const t = salesTeamsData.find(x => x.id === editTeamId);
+      if (!t) return;
+      const newName = (document.getElementById("edt-name").value || "").trim();
+      const newDesc = (document.getElementById("edt-desc").value || "").trim();
+      const newMgr = document.getElementById("edt-mgr").value || "";
+      const btn = document.getElementById("edt-submit");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      setTimeout(() => {
+        const oldName = t.name;
+        t.name = newName;
+        t.desc = newDesc;
+        t.manager = newMgr;
+        if (oldName !== newName) {
+          teamMembersData.forEach(m => { if (m.team === oldName) m.team = newName; });
+        }
+        editTeamDirty = false;
+        document.getElementById("drawer-edit-team").style.display = "none";
+        render();
+        showToast("Team '" + newName + "' updated");
+      }, 200);
+    }
+
+    let manageTeamId = null;
+    let manageTeamAddIds = [];
+    function openManageTeamMembersDrawer(id) {
+      const isSuperAdmin = state.role === "admin" || state.role === "super_admin";
+      if (!isSuperAdmin) { showToast("Only Super Admins can manage team members."); return; }
+      const t = salesTeamsData.find(x => x.id === id);
+      if (!t) return;
+      manageTeamId = id;
+      manageTeamAddIds = [];
+
+      let el = document.getElementById("drawer-manage-team-members");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-manage-team-members";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) closeManageTeamMembersDrawer(); });
+        document.body.appendChild(el);
+      }
+      el.style.display = "flex";
+      renderManageTeamMembersBody();
+    }
+
+    function renderManageTeamMembersBody() {
+      const el = document.getElementById("drawer-manage-team-members");
+      const t = salesTeamsData.find(x => x.id === manageTeamId);
+      if (!el || !t) return;
+
+      const mgr = t.manager ? teamMembersData.find(m => m.name === t.manager) : null;
+      const currentReps = teamMembersData.filter(m => m.team === t.name && m.role === "Sales Representative");
+
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:600px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <h2 style="font-size:17px;font-weight:700;margin:0;">Manage Team Members</h2>
+                <span class="badge badge-stone">${t.name}</span>
+              </div>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Add or remove representatives from this sales team.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeManageTeamMembersDrawer()">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            <!-- Team Manager (Read-Only) -->
+            <div style="background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);margin-bottom:3px;">Team Manager</div>
+                ${mgr
+                  ? `<div style="font-size:13px;font-weight:700;">${mgr.name} <span style="font-weight:400;color:var(--text-muted);">(${mgr.email}) · ${mgr.role}</span></div>`
+                  : `<div style="font-size:12.5px;color:var(--text-muted);">No manager assigned.</div>`}
+              </div>
+              <a href="#" onclick="event.preventDefault();closeManageTeamMembersDrawer();openEditTeamDrawer('${t.id}');" style="font-size:11.5px;color:var(--cta-dark);font-weight:600;text-decoration:none;">Edit Team</a>
+            </div>
+
+            <!-- Current Team Members -->
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:8px;">Current Team Members (${currentReps.length})</div>
+              <div style="border:1px solid var(--border-primary);border-radius:8px;overflow:hidden;background:#FFFFFF;">
+                ${currentReps.length ? currentReps.map(m => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border-primary);font-size:12px;">
+                    <div>
+                      <strong>${m.name}</strong> <span class="badge ${m.status === "Active" ? "badge-emerald" : "badge-stone"}" style="margin-left:4px;">${m.status}</span>
+                      <div style="font-size:11px;color:var(--text-muted);">${m.email} · ${m.role}</div>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="openRemoveTeamMemberModal('${t.id}','${m.id}')">Remove</button>
+                  </div>
+                `).join("") : `<div style="padding:14px;font-size:12px;color:var(--text-muted);text-align:center;">No sales representatives assigned to this team.</div>`}
+              </div>
+            </div>
+
+            <!-- Add Representatives -->
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:14px;font-weight:700;">Add Representatives</span>
+                <span id="mtm-add-cnt" style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Selected: ${manageTeamAddIds.length}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Only active representatives without an existing team assignment can be added.</div>
+              <input id="mtm-search" type="text" class="form-control" placeholder="Search available representatives..." oninput="renderManageTeamEligibleList()" />
+              <div id="mtm-eligible-list" style="margin-top:8px;max-height:160px;overflow-y:auto;border:1px solid var(--border-primary);border-radius:8px;background:#FFFFFF;"></div>
+              <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+                <button id="mtm-add-btn" type="button" class="btn-primary btn-sm" ${manageTeamAddIds.length ? "" : "disabled"} onclick="submitAddTeamMembers()">Add Selected</button>
+              </div>
+            </div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-primary" onclick="closeManageTeamMembersDrawer()">Done</button>
+          </div>
+        </div>
+      `;
+      renderManageTeamEligibleList();
+    }
+
+    function renderManageTeamEligibleList() {
+      const q = (document.getElementById("mtm-search")?.value || "").trim().toLowerCase();
+      const listEl = document.getElementById("mtm-eligible-list");
+      const cntEl = document.getElementById("mtm-add-cnt");
+      const addBtn = document.getElementById("mtm-add-btn");
+      if (!listEl) return;
+      const activeTeamNames = salesTeamsData.filter(x => x.status === "Active").map(x => x.name);
+      const eligible = teamMembersData.filter(m =>
+        m.role === "Sales Representative" &&
+        m.status === "Active" &&
+        (!m.team || !activeTeamNames.includes(m.team)) &&
+        (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
+      );
+      if (cntEl) cntEl.textContent = "Selected: " + manageTeamAddIds.length;
+      if (addBtn) addBtn.disabled = manageTeamAddIds.length === 0;
+      listEl.innerHTML = eligible.length ? eligible.map(m => {
+        const isSel = manageTeamAddIds.includes(m.id);
+        return `
+          <div onclick="toggleManageTeamAdd('${m.id}')" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-primary);font-size:12px;cursor:pointer;">
+            <div>
+              <strong>${m.name}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${m.email}</div>
+            </div>
+            <span class="badge ${isSel ? "badge-emerald" : "badge-stone"}">${isSel ? "Selected" : "Available"}</span>
+          </div>
+        `;
+      }).join("") : `<div style="padding:12px;font-size:12px;color:var(--text-muted);text-align:center;">No eligible unassigned representatives available.</div>`;
+    }
+
+    function toggleManageTeamAdd(id) {
+      const idx = manageTeamAddIds.indexOf(id);
+      if (idx >= 0) manageTeamAddIds.splice(idx, 1);
+      else manageTeamAddIds.push(id);
+      renderManageTeamEligibleList();
+    }
+
+    function submitAddTeamMembers() {
+      const t = salesTeamsData.find(x => x.id === manageTeamId);
+      if (!t || !manageTeamAddIds.length) return;
+      manageTeamAddIds.forEach(id => {
+        const m = teamMembersData.find(x => x.id === id);
+        if (m) m.team = t.name;
+      });
+      const addedCnt = manageTeamAddIds.length;
+      manageTeamAddIds = [];
+      renderManageTeamMembersBody();
+      render();
+      showToast(addedCnt + " representative(s) added to " + t.name);
+    }
+
+    function openRemoveTeamMemberModal(teamId, memberId) {
+      const t = salesTeamsData.find(x => x.id === teamId);
+      const m = teamMembersData.find(x => x.id === memberId);
+      if (!t || !m) return;
+      let el = document.getElementById("modal-remove-team-member");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "modal-remove-team-member";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.45);z-index:85;display:none;align-items:center;justify-content:center;padding:16px;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) el.style.display = "none"; });
+        document.body.appendChild(el);
+      }
+      el.innerHTML = `
+        <div style="width:480px;max-width:94vw;background:var(--bg-card);border:1px solid var(--border-primary);border-radius:14px;box-shadow:0 20px 45px rgba(0,0,0,0.2);overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:16px;font-weight:700;margin:0;color:var(--rose-text);">Remove Team Member</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Are you sure you want to remove this representative from this team?</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="document.getElementById('modal-remove-team-member').style.display='none'">✕</button>
+          </div>
+          <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;font-size:12px;">
+            <div style="background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;">
+              <div><span style="color:var(--text-muted);">Member:</span> <strong>${m.name}</strong></div>
+              <div><span style="color:var(--text-muted);">Team:</span> <strong>${t.name}</strong></div>
+            </div>
+            <ul style="margin:0;padding-left:16px;color:var(--text-secondary);line-height:1.5;">
+              <li>The member will no longer belong to this primary team.</li>
+              <li>Their existing leads, deals, and tasks will retain their current ownership.</li>
+              <li>No records will be automatically reassigned (use <strong>Reassign Records</strong> if needed).</li>
+            </ul>
+          </div>
+          <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="document.getElementById('modal-remove-team-member').style.display='none'">Cancel</button>
+            <button class="btn-primary" style="background:#BE123C;border-color:#BE123C;" onclick="confirmRemoveTeamMember('${m.id}','${t.name}')">Remove Member</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function confirmRemoveTeamMember(memberId, teamName) {
+      const m = teamMembersData.find(x => x.id === memberId);
+      if (m) m.team = "";
+      document.getElementById("modal-remove-team-member").style.display = "none";
+      renderManageTeamMembersBody();
+      render();
+      showToast((m ? m.name : "Member") + " removed from " + teamName);
+    }
+
+    function closeManageTeamMembersDrawer() {
+      const el = document.getElementById("drawer-manage-team-members");
+      if (el) el.style.display = "none";
+    }
+
+    const crmSettingsCategories = [
+      { key: "settings-leads", title: "Lead Settings", icon: "sparkles", desc: "Manage lead sources, qualification and duplicate detection rules." },
+      { key: "settings-deals", title: "Deal Settings", icon: "briefcase", desc: "Configure pipeline stages, lost reasons and deal management rules." },
+      { key: "settings-activities", title: "Activities & Tasks", icon: "calendar-clock", desc: "Manage activity types, task defaults and reminder preferences." },
+      { key: "settings-roles", title: "Team & Sales Assignments Settings", icon: "shield", desc: "Manage team structure, ownership and record assignment behavior." },
+      { key: "settings-preferences", title: "CRM Preferences", icon: "sliders-horizontal", desc: "Manage regional preferences, display behavior and workspace information." },
+      { key: "settings-notifications", title: "Notifications", icon: "bell", desc: "Configure CRM alerts, assignment notifications and reminders." }
+    ];
+
+    function renderCrmSettingsOverview(el) {
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">CRM Settings</h1>
+            <p class="page-subtitle">Manage configurations and preferences that control how your CRM works.</p>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+          ${crmSettingsCategories.map(c => `
+            <div tabindex="0" role="button" onclick="navigate('${c.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigate('${c.key}');}"
+              class="card" style="cursor:pointer;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;transition:border-color 0.15s,box-shadow 0.15s;"
+              onmouseover="this.style.borderColor='var(--gold)';this.style.boxShadow='0 4px 12px rgba(255,106,0,0.08)';"
+              onmouseout="this.style.borderColor='var(--border-primary)';this.style.boxShadow='none';"
+              onfocus="this.style.borderColor='var(--gold)';"
+              onblur="this.style.borderColor='var(--border-primary)';">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div style="width:34px;height:34px;border-radius:8px;border:1px solid var(--border-primary);background:#FFFFFF;display:flex;align-items:center;justify-content:center;color:var(--gold);">
+                  <i data-lucide="${c.icon}" style="width:16px;height:16px;"></i>
+                </div>
+                <span style="color:var(--text-muted);font-size:14px;">→</span>
+              </div>
+              <div>
+                <div style="font-size:13.5px;font-weight:700;color:var(--text-primary);margin-bottom:2px;">${c.title}</div>
+                <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">${c.desc}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    const leadSettingsData = {
+      sources: [
+        { name: "Website", active: true },
+        { name: "Referral", active: true },
+        { name: "Social Media", active: true },
+        { name: "Advertisements", active: true },
+        { name: "Cold Calling", active: true },
+        { name: "Other", active: true }
+      ],
+      dupFields: { hotel: true, phone: true, email: true }
+    };
+    let leadSettingsDraft = null;
+
+    function getLeadSettingsDraft() {
+      if (!leadSettingsDraft) {
+        leadSettingsDraft = { dupFields: { ...leadSettingsData.dupFields } };
+      }
+      return leadSettingsDraft;
+    }
+
+    function isLeadSettingsDirty() {
+      if (!leadSettingsDraft) return false;
+      return JSON.stringify(leadSettingsDraft.dupFields) !== JSON.stringify(leadSettingsData.dupFields);
+    }
+
+    function renderSettingsSaveStrip(dirty, onDiscard, onSave) {
+      if (!dirty) return "";
+      return `
+        <div style="position:fixed;bottom:14px;left:80px;right:20px;z-index:40;background:var(--bg-card);border:1.5px solid var(--gold);border-radius:12px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 24px rgba(24,24,27,0.12);">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-primary);">You have unsaved changes</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary btn-sm" onclick="${onDiscard}">Discard</button>
+            <button type="button" class="btn-primary btn-sm" onclick="${onSave}">Save Changes</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCrmSettingsSection(el, view) {
+      if (view === "settings-leads") { renderLeadSettings(el); return; }
+      if (view === "settings-deals") { renderDealSettings(el); return; }
+      if (view === "settings-activities") { renderActivitiesTasksSettings(el); return; }
+      if (view === "settings-roles" || view === "settings-team-assignments") { renderTeamAssignmentSettings(el); return; }
+      if (view === "settings-preferences") { renderCrmPreferencesSettings(el); return; }
+      if (view === "settings-notifications") { renderNotificationSettings(el); return; }
+      const cat = crmSettingsCategories.find(c => c.key === view) || crmSettingsCategories[0];
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('app-settings');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← CRM Settings</a>
+              <span style="margin:0 6px;">/</span>
+              <span>${cat.title}</span>
+            </div>
+            <h1 class="page-title">${cat.title}</h1>
+            <p class="page-subtitle">${cat.desc}</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-secondary" onclick="navigate('app-settings')">← Back to Settings</button>
+          </div>
+        </div>
+        <div class="card empty-state" style="padding:40px 20px;">
+          <strong>${cat.title}</strong>
+          <div style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">Configuration options for ${cat.title} will be implemented in this section.</div>
+        </div>
+      `;
+    }
+
+    function renderLeadSettings(el) {
+      const draft = getLeadSettingsDraft();
+      const dirty = isLeadSettingsDirty();
+      const anyDisabled = !draft.dupFields.hotel || !draft.dupFields.phone || !draft.dupFields.email;
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();backFromLeadSettings();" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Settings</a>
+              <span style="margin:0 6px;">/</span>
+              <span>Lead Settings</span>
+            </div>
+            <h1 class="page-title">Lead Settings</h1>
+            <p class="page-subtitle">Manage lead sources, duplicate detection and lead conversion preferences.</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;max-width:1080px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Lead Sources</div>
+                <div class="card-meta">Manage the sources used to identify where your leads originate.</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <input id="ls-new-src" type="text" class="form-control" style="max-width:260px;" placeholder="New lead source name..." />
+              <button type="button" class="btn-secondary" onclick="addLeadSourceSetting()">+ Add Source</button>
+            </div>
+            <div id="ls-src-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;margin-bottom:10px;"></div>
+            <div style="border:1px solid var(--border-primary);border-radius:8px;overflow:hidden;background:#FFFFFF;">
+              ${leadSettingsData.sources.map((s, idx) => {
+                const usedCount = data.leads.filter(l => l.source === s.name).length;
+                return `
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border-primary);font-size:12.5px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <strong>${s.name}</strong>
+                      <span class="badge ${s.active ? "badge-emerald" : "badge-stone"}">${s.active ? "Active" : "Inactive"}</span>
+                      ${usedCount ? `<span style="font-size:11px;color:var(--text-muted);">${usedCount} lead${usedCount === 1 ? "" : "s"}</span>` : ""}
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="btn-secondary btn-sm" onclick="editLeadSourceSetting(${idx})">Edit</button>
+                      <button type="button" class="btn-secondary btn-sm" onclick="toggleLeadSourceSetting(${idx})">${s.active ? "Deactivate" : "Activate"}</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Duplicate Detection</div>
+                <div class="card-meta">Choose which fields the CRM checks when identifying potential duplicate leads.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+                <input type="checkbox" ${draft.dupFields.hotel ? "checked" : ""} onchange="leadSettingsDraft.dupFields.hotel=this.checked;render();" />
+                Hotel / Business Name
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+                <input type="checkbox" ${draft.dupFields.phone ? "checked" : ""} onchange="leadSettingsDraft.dupFields.phone=this.checked;render();" />
+                Phone Number
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+                <input type="checkbox" ${draft.dupFields.email ? "checked" : ""} onchange="leadSettingsDraft.dupFields.email=this.checked;render();" />
+                Email Address
+              </label>
+            </div>
+            ${anyDisabled ? `<div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);background:var(--bg-app);padding:8px 10px;border-radius:8px;border:1px solid var(--border-primary);">Disabled fields will no longer be used for future duplicate checks. Existing lead records are not merged or deleted.</div>` : ""}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Lead Conversion Rules</div>
+                <div class="card-meta">Control how lead information is handled when converting a qualified lead.</div>
+              </div>
+              <span class="badge badge-stone">Protected</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-secondary);">
+              ${[
+                "Create or associate an Account",
+                "Create or associate a Contact",
+                "Create a Deal",
+                "Preserve the original Lead record and activity history",
+                "Link the converted records back to the original Lead"
+              ].map(rule => `<div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--gold);font-weight:700;">✓</span><span>${rule}</span></div>`).join("")}
+            </div>
+            <div style="margin-top:10px;font-size:11.5px;color:var(--text-muted);">These rules are required to preserve CRM record relationships and history.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Lead Lifecycle Statuses</div>
+                <div class="card-meta">These statuses are used throughout CRM workflows and reports. They are currently managed by the CRM system.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${["New", "Contacted", "Qualified", "Nurture", "Disqualified", "Converted"].map(st => `<span class="badge badge-stone">${st}</span>`).join("")}
+            </div>
+          </div>
+
+          ${renderSettingsSaveStrip(dirty, "leadSettingsDraft=null;render();", "saveLeadSettings()")}
+        </div>
+      `;
+    }
+
+    function addLeadSourceSetting() {
+      const inp = document.getElementById("ls-new-src");
+      const err = document.getElementById("ls-src-err");
+      const name = (inp?.value || "").trim();
+      if (!name) { err.textContent = "Please enter a lead source name."; err.style.display = "block"; return; }
+      if (leadSettingsData.sources.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+        err.textContent = "A lead source with this name already exists.";
+        err.style.display = "block";
+        return;
+      }
+      err.style.display = "none";
+      leadSettingsData.sources.push({ name, active: true });
+      render();
+      showToast("Lead source '" + name + "' added");
+    }
+
+    function editLeadSourceSetting(idx) {
+      const cur = leadSettingsData.sources[idx];
+      if (!cur) return;
+      openCrmFormModal({
+        title: "Edit Lead Source",
+        subtitle: "Update the lead source label.",
+        submitLabel: "Save",
+        fields: [{ id: "src", label: "Lead Source Name", value: cur.name, required: true }],
+        onSubmit: () => {
+          const next = (document.getElementById("cfm-src").value || "").trim();
+          const err = document.getElementById("cfm-err");
+          if (!next) { err.textContent = "Lead source name is required."; err.style.display = "block"; return false; }
+          if (leadSettingsData.sources.some((s, i) => i !== idx && s.name.toLowerCase() === next.toLowerCase())) {
+            err.textContent = "Duplicate lead source name."; err.style.display = "block"; return false;
+          }
+          cur.name = next; render(); showToast("Lead source updated");
+        }
+      });
+    }
+
+    function toggleLeadSourceSetting(idx) {
+      const cur = leadSettingsData.sources[idx];
+      if (!cur) return;
+      if (cur.active && !confirm("Deactivate '" + cur.name + "'? Existing lead records will retain their original source.")) return;
+      cur.active = !cur.active;
+      render();
+      showToast(cur.name + (cur.active ? " activated" : " deactivated"));
+    }
+
+    function saveLeadSettings() {
+      if (!leadSettingsDraft) return;
+      leadSettingsData.dupFields = { ...leadSettingsDraft.dupFields };
+      leadSettingsDraft = null;
+      render();
+      showToast("Duplicate detection settings saved");
+    }
+
+    function backFromLeadSettings() {
+      if (isLeadSettingsDirty() && !confirm("Discard unsaved Lead Settings changes?")) return;
+      leadSettingsDraft = null;
+      navigate("app-settings");
+    }
+
+    const dealSettingsData = {
+      lostReasons: [
+        { name: "Pricing too high", active: true },
+        { name: "Competitor selected", active: true },
+        { name: "No response", active: true },
+        { name: "Project postponed", active: true },
+        { name: "Requirements not met", active: true },
+        { name: "Budget unavailable", active: true },
+        { name: "Not interested", active: true },
+        { name: "Other", active: true }
+      ],
+      defaults: { defaultStage: "New Opportunity", similarDealWarning: true }
+    };
+    let dealSettingsDraft = null;
+    function getDealSettingsDraft() { if (!dealSettingsDraft) dealSettingsDraft = { defaults: { ...dealSettingsData.defaults } }; return dealSettingsDraft; }
+    function isDealSettingsDirty() { return dealSettingsDraft ? JSON.stringify(dealSettingsDraft.defaults) !== JSON.stringify(dealSettingsData.defaults) : false; }
+
+    function renderDealSettings(el) {
+      const draft = getDealSettingsDraft(), dirty = isDealSettingsDirty();
+      const stages = ["New Opportunity", "Demo Scheduled", "Demo Completed", "Proposal Sent", "Negotiation", "Closed Won", "Closed Lost"];
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();backFromDealSettings();" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Settings</a>
+              <span style="margin:0 6px;">/</span><span>Deal Settings</span>
+            </div>
+            <h1 class="page-title">Deal Settings</h1>
+            <p class="page-subtitle">Configure pipeline behavior, deal creation defaults and closed-lost reasons.</p>
+          </div>
+        </div>
+        <div class="grid-2" style="align-items:start;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Closed Lost Reasons</div><div class="card-meta">Manage the reasons representatives can select when marking a deal as lost.</div></div></div>
+              <div style="display:flex;gap:8px;margin-bottom:12px;">
+                <input id="ds-new-reason" type="text" class="form-control" style="max-width:260px;" placeholder="New lost reason..." />
+                <button type="button" class="btn-secondary" onclick="addDealLostReason()">+ Add Reason</button>
+              </div>
+              <div id="ds-reason-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;margin-bottom:10px;"></div>
+              <div style="border:1px solid var(--border-primary);border-radius:8px;overflow:hidden;background:#FFFFFF;">
+                ${dealSettingsData.lostReasons.map((r, idx) => {
+                  const isOther = r.name.toLowerCase() === "other";
+                  return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-primary);font-size:12.5px;"><div style="display:flex;align-items:center;gap:8px;"><strong>${r.name}</strong><span class="badge ${r.active ? "badge-emerald" : "badge-stone"}">${r.active ? "Active" : "Inactive"}</span></div><div style="display:flex;gap:6px;">${!isOther ? `<button type="button" class="btn-secondary btn-sm" onclick="editDealLostReason(${idx})">Edit</button><button type="button" class="btn-secondary btn-sm" onclick="toggleDealLostReason(${idx})">${r.active ? "Deactivate" : "Activate"}</button>` : `<span style="font-size:11px;color:var(--text-muted);">Fallback</span>`}</div></div>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Deal Creation Defaults</div><div class="card-meta">Default values and warnings when creating a new deal.</div></div></div>
+              <div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;">
+                <div><label class="form-label">Default Deal Stage</label><select class="form-control" onchange="dealSettingsDraft.defaults.defaultStage=this.value;render();"><option value="New Opportunity" ${draft.defaults.defaultStage === "New Opportunity" ? "selected" : ""}>New Opportunity</option></select></div>
+                <div style="font-size:12px;color:var(--text-muted);">Expected Close Date: <strong>Optional by default</strong></div>
+                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" style="margin-top:2px;" ${draft.defaults.similarDealWarning ? "checked" : ""} onchange="dealSettingsDraft.defaults.similarDealWarning=this.checked;render();" /><div><div style="font-weight:600;">Similar Active Deal Warning</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Warn users when a similar active deal already exists for the same account and core software configuration.</div></div></label>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">PMS Configuration Reference</div><div class="card-meta">These configurations are available when creating a deal.</div></div><span class="badge badge-stone">Reference Only</span></div>
+              <div style="font-size:12px;display:flex;flex-direction:column;gap:10px;">
+                <div><div class="form-label">Core Software Configurations</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${["Classic", "Elite", "Pro", "Premium", "Customized"].map(c => `<span class="badge badge-stone">${c}</span>`).join("")}</div></div>
+                <div><div class="form-label">Available Add-ons</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${["Point of Sale", "Expense Manager", "Stock & Inventory Management"].map(a => `<span class="badge badge-stone">${a}</span>`).join("")}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><div><div class="card-title">Pipeline Stages</div><div class="card-meta">Used by deal workflows, reports and pipeline views.</div></div><span class="badge badge-stone">System Managed</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
+            ${stages.map((st, i) => {
+              const isWon = st === "Closed Won", isLost = st === "Closed Lost";
+              const pillStyle = isWon
+                ? "border-color:#A7F3D0;background:#ECFDF5;color:var(--emerald-text);"
+                : isLost
+                  ? "border-color:#FECDD3;background:#FFF1F2;color:var(--rose-text);"
+                  : "border-color:var(--border-primary);background:#FFFFFF;color:var(--text-primary);";
+              const numStyle = isWon
+                ? "background:var(--emerald-text);color:#FFFFFF;"
+                : isLost
+                  ? "background:var(--rose-text);color:#FFFFFF;"
+                  : "background:var(--gold);color:#FFFFFF;";
+              const arrow = i < stages.length - 1 ? `<span style="color:var(--text-muted);font-weight:700;">→</span>` : "";
+              return `<div style="display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid;border-radius:999px;font-weight:600;${pillStyle}"><span class="tabular-nums" style="width:18px;height:18px;border-radius:999px;font-size:10.5px;display:inline-flex;align-items:center;justify-content:center;${numStyle}">${i + 1}</span><span>${st}</span></div>${arrow}`;
+            }).join("")}
+          </div>
+        </div>
+        ${renderSettingsSaveStrip(dirty, "dealSettingsDraft=null;render();", "saveDealSettings()")}
+      `;
+    }
+
+    function addDealLostReason() {
+      const inp = document.getElementById("ds-new-reason"), err = document.getElementById("ds-reason-err"), name = (inp?.value || "").trim();
+      if (!name) { err.textContent = "Please enter a lost reason."; err.style.display = "block"; return; }
+      if (dealSettingsData.lostReasons.some(r => r.name.toLowerCase() === name.toLowerCase())) { err.textContent = "This lost reason already exists."; err.style.display = "block"; return; }
+      err.style.display = "none";
+      dealSettingsData.lostReasons.splice(dealSettingsData.lostReasons.length - 1, 0, { name, active: true });
+      render(); showToast("Lost reason '" + name + "' added");
+    }
+    function editDealLostReason(idx) {
+      const cur = dealSettingsData.lostReasons[idx]; if (!cur) return;
+      openCrmFormModal({
+        title: "Edit Lost Reason",
+        subtitle: "Update the closed-lost reason.",
+        submitLabel: "Save",
+        fields: [{ id: "rsn", label: "Lost Reason", value: cur.name, required: true }],
+        onSubmit: () => {
+          const next = (document.getElementById("cfm-rsn").value || "").trim();
+          const err = document.getElementById("cfm-err");
+          if (!next) { err.textContent = "Lost reason is required."; err.style.display = "block"; return false; }
+          if (dealSettingsData.lostReasons.some((r, i) => i !== idx && r.name.toLowerCase() === next.toLowerCase())) {
+            err.textContent = "Duplicate lost reason."; err.style.display = "block"; return false;
+          }
+          cur.name = next; render(); showToast("Lost reason updated");
+        }
+      });
+    }
+    function toggleDealLostReason(idx) {
+      const cur = dealSettingsData.lostReasons[idx]; if (!cur) return;
+      if (cur.active && !confirm("Deactivate '" + cur.name + "'? Existing historical deals will retain this reason.")) return;
+      cur.active = !cur.active; render(); showToast(cur.name + (cur.active ? " activated" : " deactivated"));
+    }
+    function saveDealSettings() { if (!dealSettingsDraft) return; dealSettingsData.defaults = { ...dealSettingsDraft.defaults }; dealSettingsDraft = null; render(); showToast("Deal creation defaults saved"); }
+    function backFromDealSettings() { if (isDealSettingsDirty() && !confirm("Discard unsaved Deal Settings changes?")) return; dealSettingsDraft = null; navigate("app-settings"); }
+
+    const actTaskSettingsData = {
+      activityTypes: [
+        { name: "Call", active: true },
+        { name: "Email", active: true },
+        { name: "Meeting", active: true },
+        { name: "Product Demo", active: true },
+        { name: "Site Visit", active: true },
+        { name: "Note", active: true }
+      ],
+      taskDefaults: { priority: "Medium", reminder: "No Reminder" }
+    };
+    let actTaskSettingsDraft = null;
+    function getActTaskSettingsDraft() { if (!actTaskSettingsDraft) actTaskSettingsDraft = { taskDefaults: { ...actTaskSettingsData.taskDefaults } }; return actTaskSettingsDraft; }
+    function isActTaskSettingsDirty() { return actTaskSettingsDraft ? JSON.stringify(actTaskSettingsDraft.taskDefaults) !== JSON.stringify(actTaskSettingsData.taskDefaults) : false; }
+
+    function renderActivitiesTasksSettings(el) {
+      const draft = getActTaskSettingsDraft(), dirty = isActTaskSettingsDirty();
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();backFromActTaskSettings();" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Settings</a>
+              <span style="margin:0 6px;">/</span><span>Activities &amp; Tasks Settings</span>
+            </div>
+            <h1 class="page-title">Activities &amp; Tasks Settings</h1>
+            <p class="page-subtitle">Configure activity types, task defaults and workflow behavior.</p>
+          </div>
+        </div>
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Activity Types</div><div class="card-meta">Existing activity types used across CRM timelines. Deactivation preserves historical records.</div></div></div>
+            <div style="border:1px solid var(--border-primary);border-radius:8px;overflow:hidden;background:#FFFFFF;">
+              ${actTaskSettingsData.activityTypes.map((t, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--border-primary);font-size:12.5px;"><div style="display:flex;align-items:center;gap:8px;"><strong>${t.name}</strong><span class="badge ${t.active ? "badge-emerald" : "badge-stone"}">${t.active ? "Active" : "Inactive"}</span></div><button type="button" class="btn-secondary btn-sm" onclick="toggleActivityTypeSetting(${idx})">${t.active ? "Deactivate" : "Activate"}</button></div>`).join("")}
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Task Defaults</div><div class="card-meta">Users can override these defaults while creating individual tasks.</div></div></div>
+              <div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;">
+                <div><label class="form-label">Default Task Priority</label><select class="form-control" onchange="actTaskSettingsDraft.taskDefaults.priority=this.value;render();">${["Low", "Medium", "High"].map(p => `<option value="${p}" ${draft.taskDefaults.priority === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
+                <div><label class="form-label">Default Reminder</label><select class="form-control" onchange="actTaskSettingsDraft.taskDefaults.reminder=this.value;render();">${["No Reminder", "At Due Time", "15 Minutes Before", "1 Hour Before", "1 Day Before"].map(r => `<option value="${r}" ${draft.taskDefaults.reminder === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Activity &amp; Task Rules</div><div class="card-meta">Standard CRM lifecycle rules.</div></div><span class="badge badge-stone">System Managed</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-secondary);">
+                ${["Past activities default to Completed.", "Future activities default to Scheduled.", "Newly created tasks default to Pending.", "Overdue tasks are calculated automatically using their due date and completion status.", "Completed tasks retain their completion history."].map(rule => `<div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--gold);font-weight:700;">✓</span><span>${rule}</span></div>`).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${renderSettingsSaveStrip(dirty, "actTaskSettingsDraft=null;render();", "saveActTaskSettings()")}
+      `;
+    }
+
+    function toggleActivityTypeSetting(idx) {
+      const cur = actTaskSettingsData.activityTypes[idx]; if (!cur) return;
+      if (cur.active && !confirm("Deactivate '" + cur.name + "'? Existing historical activity records will remain preserved.")) return;
+      cur.active = !cur.active; render(); showToast(cur.name + (cur.active ? " activated" : " deactivated"));
+    }
+    function saveActTaskSettings() { if (!actTaskSettingsDraft) return; actTaskSettingsData.taskDefaults = { ...actTaskSettingsDraft.taskDefaults }; actTaskSettingsDraft = null; render(); showToast("Task defaults saved"); }
+    function backFromActTaskSettings() { if (isActTaskSettingsDirty() && !confirm("Discard unsaved Activities & Tasks Settings changes?")) return; actTaskSettingsDraft = null; navigate("app-settings"); }
+
+    function renderTeamAssignmentSettings(el) {
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();navigate('app-settings');" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Settings</a>
+              <span style="margin:0 6px;">/</span><span>Team &amp; Sales Assignments Settings</span>
+            </div>
+            <h1 class="page-title">Team &amp; Sales Assignments Settings</h1>
+            <p class="page-subtitle">Manage team structure, ownership and record assignment behavior.</p>
+          </div>
+        </div>
+        <div class="grid-2" style="align-items:start;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Assignment Rules</div><div class="card-meta">Record ownership and eligibility rules.</div></div><span class="badge badge-stone">System Managed</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-secondary);">
+                ${[
+                  "Every lead and open deal should have a record owner when assigned.",
+                  "Only active eligible team members can receive new assignments.",
+                  "Record ownership changes must be recorded in the activity/audit history.",
+                  "Assignment eligibility must respect user roles and team permissions."
+                ].map(r => `<div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--gold);font-weight:700;">✓</span><span>${r}</span></div>`).join("")}
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Team Structure Rules</div><div class="card-meta">Sales team hierarchy and membership rules.</div></div><span class="badge badge-stone">System Managed</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-secondary);">
+                ${[
+                  "A team can have one designated Sales Manager.",
+                  "A team can have multiple Sales Representatives.",
+                  "A team may temporarily have no assigned manager.",
+                  "A member can belong to one primary sales team.",
+                  "Inactive members cannot be added to active teams."
+                ].map(r => `<div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--gold);font-weight:700;">✓</span><span>${r}</span></div>`).join("")}
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Record Reassignment Rules</div><div class="card-meta">Ownership transfer and historical preservation rules.</div></div><span class="badge badge-stone">System Managed</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-secondary);">
+              ${[
+                "Leads can be reassigned.",
+                "Open Deals can be reassigned.",
+                "Pending and In Progress Tasks can be reassigned.",
+                "Completed Activities retain their original ownership.",
+                "Closed Won and Closed Lost Deals retain their historical ownership.",
+                "Reassignment must preserve the original ownership history."
+              ].map(r => `<div style="display:flex;align-items:center;gap:8px;"><span style="color:var(--gold);font-weight:700;">✓</span><span>${r}</span></div>`).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const crmPrefsData = {
+      regional: { timeZone: "Asia/Kolkata (IST)", dateFormat: "DD MMM YYYY", timeFormat: "12-hour (AM/PM)", currency: "INR (₹)" },
+      display: { landingPage: "overview", dealsView: "table", perPage: 25 }
+    };
+    let crmPrefsDraft = null;
+    function getCrmPrefsDraft() {
+      if (!crmPrefsDraft) crmPrefsDraft = { regional: { ...crmPrefsData.regional }, display: { ...crmPrefsData.display } };
+      return crmPrefsDraft;
+    }
+    function isCrmPrefsDirty() {
+      return crmPrefsDraft ? JSON.stringify(crmPrefsDraft) !== JSON.stringify(crmPrefsData) : false;
+    }
+
+    function renderCrmPreferencesSettings(el) {
+      const draft = getCrmPrefsDraft(), dirty = isCrmPrefsDirty();
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();backFromCrmPrefs();" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Settings</a>
+              <span style="margin:0 6px;">/</span><span>CRM Preferences</span>
+            </div>
+            <h1 class="page-title">CRM Preferences</h1>
+            <p class="page-subtitle">Manage regional preferences, display behavior and workspace information.</p>
+          </div>
+        </div>
+        <div class="grid-2" style="align-items:start;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Regional Preferences</div><div class="card-meta">Organization regional formatting defaults.</div></div></div>
+              <div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;">
+                <div>
+                  <label class="form-label">Time Zone</label>
+                  <select class="form-control" onchange="crmPrefsDraft.regional.timeZone=this.value;render();">
+                    ${["Asia/Kolkata (IST)", "UTC", "Asia/Dubai (GST)", "Europe/London (GMT)"].map(tz => `<option value="${tz}" ${draft.regional.timeZone === tz ? "selected" : ""}>${tz}</option>`).join("")}
+                  </select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <label class="form-label">Date Format</label>
+                    <select class="form-control" onchange="crmPrefsDraft.regional.dateFormat=this.value;render();">
+                      ${["DD MMM YYYY", "YYYY-MM-DD", "DD/MM/YYYY"].map(df => `<option value="${df}" ${draft.regional.dateFormat === df ? "selected" : ""}>${df}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="form-label">Time Format</label>
+                    <select class="form-control" onchange="crmPrefsDraft.regional.timeFormat=this.value;render();">
+                      ${["12-hour (AM/PM)", "24-hour"].map(tf => `<option value="${tf}" ${draft.regional.timeFormat === tf ? "selected" : ""}>${tf}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Currency Display</label>
+                  <input type="text" class="form-control" style="background:var(--bg-app);color:var(--text-muted);" value="INR (₹)" readonly />
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">System Information</div><div class="card-meta">Workspace and environment details.</div></div><span class="badge badge-stone">Read Only</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12.5px;">
+                <div><div class="form-label">CRM Name</div><strong>KnectPMS CRM</strong></div>
+                <div><div class="form-label">Workspace Name</div><span>PMS Sales Workspace</span></div>
+                <div><div class="form-label">Region</div><span>India Region</span></div>
+                <div><div class="form-label">Environment</div><span>Live</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Display Preferences</div><div class="card-meta">User-level preferences (do not alter organization-wide defaults).</div></div></div>
+            <div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;">
+              <div>
+                <label class="form-label">Default Landing Page</label>
+                <select class="form-control" onchange="crmPrefsDraft.display.landingPage=this.value;render();">
+                  ${[["overview", "Overview"], ["leads", "Leads"], ["accounts", "Accounts"], ["contacts", "Contacts"], ["deals", "Deals & Pipelines"], ["activities", "Activities"], ["tasks", "Tasks & Follow-ups"]].map(([v, l]) => `<option value="${v}" ${draft.display.landingPage === v ? "selected" : ""}>${l}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Default List View (Deals &amp; Pipelines)</label>
+                <select class="form-control" onchange="crmPrefsDraft.display.dealsView=this.value;render();">
+                  <option value="table" ${draft.display.dealsView === "table" ? "selected" : ""}>Table</option>
+                  <option value="kanban" ${draft.display.dealsView === "kanban" ? "selected" : ""}>Kanban</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Records Per Page</label>
+                <select class="form-control" onchange="crmPrefsDraft.display.perPage=Number(this.value);render();">
+                  ${[10, 25, 50, 100].map(n => `<option value="${n}" ${draft.display.perPage === n ? "selected" : ""}>${n} rows</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${renderSettingsSaveStrip(dirty, "crmPrefsDraft=null;render();", "saveCrmPrefs()")}
+      `;
+    }
+
+    function saveCrmPrefs() {
+      if (!crmPrefsDraft) return;
+      crmPrefsData.regional = { ...crmPrefsDraft.regional };
+      crmPrefsData.display = { ...crmPrefsDraft.display };
+      crmPrefsDraft = null;
+      render();
+      showToast("CRM preferences saved");
+    }
+    function backFromCrmPrefs() {
+      if (isCrmPrefsDirty() && !confirm("Discard unsaved CRM Preferences changes?")) return;
+      crmPrefsDraft = null;
+      navigate("app-settings");
+    }
+
+    const notifSettingsData = {
+      channels: { inApp: true, email: false },
+      events: {
+        leadAssigned: true, leadReassigned: true, leadStatus: true,
+        dealAssigned: true, dealStage: true, dealClosed: true,
+        actAssigned: true, meetingSched: true,
+        taskAssigned: true, taskDue: true, taskOverdue: true, followupSched: true,
+        teamChanged: true, memberStatus: true
+      },
+      behavior: { immediate: true, recordNav: true, readStatus: true }
+    };
+    let notifSettingsDraft = null;
+    function getNotifSettingsDraft() {
+      if (!notifSettingsDraft) {
+        notifSettingsDraft = {
+          channels: { ...notifSettingsData.channels },
+          events: { ...notifSettingsData.events },
+          behavior: { ...notifSettingsData.behavior }
+        };
+      }
+      return notifSettingsDraft;
+    }
+    function isNotifSettingsDirty() {
+      return notifSettingsDraft ? JSON.stringify(notifSettingsDraft) !== JSON.stringify(notifSettingsData) : false;
+    }
+
+    function renderNotificationSettings(el) {
+      const draft = getNotifSettingsDraft(), dirty = isNotifSettingsDirty();
+      const groups = [
+        { title: "LEADS", items: [["leadAssigned", "New Lead Assigned"], ["leadReassigned", "Lead Reassigned"], ["leadStatus", "Lead Status Updated"]] },
+        { title: "DEALS", items: [["dealAssigned", "Deal Assigned"], ["dealStage", "Deal Stage Updated"], ["dealClosed", "Deal Won or Lost"]] },
+        { title: "ACTIVITIES", items: [["actAssigned", "Activity Assigned"], ["meetingSched", "Meeting Scheduled"]] },
+        { title: "TASKS & FOLLOW-UPS", items: [["taskAssigned", "New Task Assigned"], ["taskDue", "Task Due"], ["taskOverdue", "Task Overdue"], ["followupSched", "Follow-up Scheduled"]] },
+        { title: "TEAM UPDATES", items: [["teamChanged", "Team Assignment Changed"], ["memberStatus", "Team Member Activated or Deactivated"]] }
+      ];
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">
+              <a href="#" onclick="event.preventDefault();backFromNotifSettings();" style="color:var(--cta-dark);text-decoration:none;font-weight:600;">← Settings</a>
+              <span style="margin:0 6px;">/</span><span>Notification Settings</span>
+            </div>
+            <h1 class="page-title">Notification Settings</h1>
+            <p class="page-subtitle">Manage which CRM updates and activities you receive notifications about.</p>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <!-- Left Column: Channels + Behavior -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Notification Channels</div><div class="card-meta">Choose how you receive CRM notifications.</div></div></div>
+              <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                  <span><strong>In-app Notifications</strong><div style="font-size:11px;color:var(--text-muted);">Shown in the top-right notification bell.</div></span>
+                  <input type="checkbox" ${draft.channels.inApp ? "checked" : ""} onchange="notifSettingsDraft.channels.inApp=this.checked;render();" />
+                </label>
+                <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-top:1px solid var(--border-primary);padding-top:10px;">
+                  <span><strong>Email Notifications</strong><div style="font-size:11px;color:var(--text-muted);">Preference saved for email delivery when enabled.</div></span>
+                  <input type="checkbox" ${draft.channels.email ? "checked" : ""} onchange="notifSettingsDraft.channels.email=this.checked;render();" />
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><div><div class="card-title">Notification Behavior</div><div class="card-meta">Control how notifications behave in your workspace.</div></div></div>
+              <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+                  <input type="checkbox" style="margin-top:2px;" ${draft.behavior.immediate ? "checked" : ""} onchange="notifSettingsDraft.behavior.immediate=this.checked;render();" />
+                  <div><strong>Immediate Notifications</strong><div style="font-size:11px;color:var(--text-muted);">Notify users when an event occurs.</div></div>
+                </label>
+                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+                  <input type="checkbox" style="margin-top:2px;" ${draft.behavior.recordNav ? "checked" : ""} onchange="notifSettingsDraft.behavior.recordNav=this.checked;render();" />
+                  <div><strong>Record Navigation</strong><div style="font-size:11px;color:var(--text-muted);">Allow opening the related CRM record from a notification.</div></div>
+                </label>
+                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+                  <input type="checkbox" style="margin-top:2px;" ${draft.behavior.readStatus ? "checked" : ""} onchange="notifSettingsDraft.behavior.readStatus=this.checked;render();" />
+                  <div><strong>Read Status</strong><div style="font-size:11px;color:var(--text-muted);">Allow marking notifications as read.</div></div>
+                </label>
+              </div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:10px;padding-top:8px;border-top:1px solid var(--border-primary);">Mandatory security and system notifications cannot be disabled.</div>
+            </div>
+          </div>
+
+          <!-- Right Column: Notification Preferences -->
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Notification Preferences</div><div class="card-meta">Enable or disable notifications by CRM category.</div></div></div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              ${groups.map(g => `
+                <div>
+                  <div style="font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--text-muted);margin-bottom:6px;">${g.title}</div>
+                  <div style="border:1px solid var(--border-primary);border-radius:8px;overflow:hidden;background:#FFFFFF;">
+                    ${g.items.map(([k, lbl]) => `
+                      <label style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-primary);font-size:12.5px;cursor:pointer;">
+                        <span>${lbl}</span>
+                        <input type="checkbox" ${draft.events[k] ? "checked" : ""} onchange="notifSettingsDraft.events['${k}']=this.checked;render();" />
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+        ${renderSettingsSaveStrip(dirty, "notifSettingsDraft=null;render();", "saveNotifSettings()")}
+      `;
+    }
+
+    function saveNotifSettings() {
+      if (!notifSettingsDraft) return;
+      notifSettingsData.channels = { ...notifSettingsDraft.channels };
+      notifSettingsData.events = { ...notifSettingsDraft.events };
+      notifSettingsData.behavior = { ...notifSettingsDraft.behavior };
+      notifSettingsDraft = null;
+      render();
+      showToast("Notification settings saved");
+    }
+    function backFromNotifSettings() {
+      if (isNotifSettingsDirty() && !confirm("Discard unsaved Notification Settings changes?")) return;
+      notifSettingsDraft = null;
+      navigate("app-settings");
+    }
+
+    let createAccountDirty = false;
+    function openCreateAccountDrawer(prefill = {}) {
+      createAccountDirty = false;
+      let el = document.getElementById("drawer-create-account");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "drawer-create-account";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.35);z-index:70;display:none;justify-content:flex-end;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) closeCreateAccountDrawer(); });
+        document.body.appendChild(el);
+      }
+      const activeOwners = teamMembersData.filter(m => m.status === "Active").map(m => m.name);
+      const roomBands = ["1–10 Rooms", "11–25 Rooms", "26–40 Rooms", "41–50 Rooms", "51–60 Rooms", "61–85 Rooms", "86–100 Rooms", "100+ Rooms"];
+      const hotelTypes = ["Boutique", "Resort", "Business", "Heritage", "Budget", "Luxury", "Serviced Apartment"];
+
+      el.innerHTML = `
+        <div class="drawer-panel" style="width:560px;max-width:100vw;height:100%;background:var(--bg-card);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,0.12);">
+          <div style="padding:18px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:17px;font-weight:700;margin:0;">Create Account</h2>
+              <p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">Add a hotel or business to your CRM.</p>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeCreateAccountDrawer()">✕</button>
+          </div>
+          <div style="padding:20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px;">
+            <div id="ca-dup-warn" style="display:none;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:8px;padding:10px 12px;font-size:12px;"></div>
+
+            <div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">1. Hotel Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Hotel / Business Name <span style="color:var(--rose-text);">*</span></label>
+                  <input id="ca-name" type="text" class="form-control" value="${prefill.hotel || ""}" placeholder="e.g. Sapphire Coast Resort" oninput="createAccountDirty=true;checkAccountDuplicate();" />
+                </div>
+                <div>
+                  <label class="form-label">Hotel Type <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ca-type" class="form-control" onchange="createAccountDirty=true;">
+                    <option value="">Select hotel type...</option>
+                    ${hotelTypes.map(t => `<option value="${t}" ${prefill.hotelType === t ? "selected" : ""}>${t}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Room Capacity <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ca-rooms" class="form-control" onchange="createAccountDirty=true;">
+                    <option value="">Select room capacity...</option>
+                    ${roomBands.map(r => `<option value="${r}" ${prefill.roomBand === r ? "selected" : ""}>${r}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Website</label>
+                  <input id="ca-web" type="url" class="form-control" value="${prefill.website || ""}" placeholder="https://www.hotelwebsite.com" oninput="createAccountDirty=true;" />
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">2. Business Contact Information</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Business Phone <span style="color:var(--rose-text);">*</span></label>
+                  <div style="display:flex;gap:6px;">
+                    <select id="ca-cc" class="form-control" style="width:76px;padding:0 6px;">
+                      <option value="+91" selected>+91</option><option value="+1">+1</option><option value="+44">+44</option><option value="+971">+971</option>
+                    </select>
+                    <input id="ca-phone" type="tel" class="form-control" style="flex:1;" value="${prefill.phone || ""}" placeholder="98765 43210" oninput="createAccountDirty=true;checkAccountDuplicate();" />
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Business Email</label>
+                  <input id="ca-email" type="email" class="form-control" value="${prefill.email || ""}" placeholder="info@hotel.com" oninput="createAccountDirty=true;checkAccountDuplicate();" />
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">3. Location</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Country <span style="color:var(--rose-text);">*</span></label>
+                  <input id="ca-country" type="text" class="form-control" value="${prefill.country || "India"}" oninput="createAccountDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">State</label>
+                  <input id="ca-state" type="text" class="form-control" value="${prefill.state || ""}" placeholder="e.g. Rajasthan" oninput="createAccountDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">City <span style="color:var(--rose-text);">*</span></label>
+                  <input id="ca-city" type="text" class="form-control" value="${prefill.city || ""}" placeholder="e.g. Udaipur" oninput="createAccountDirty=true;" />
+                </div>
+                <div>
+                  <label class="form-label">PIN Code</label>
+                  <input id="ca-pin" type="text" class="form-control" value="${prefill.pin || ""}" placeholder="e.g. 313001" oninput="createAccountDirty=true;" />
+                </div>
+                <div style="grid-column:span 2;">
+                  <label class="form-label">Full Address</label>
+                  <input id="ca-addr" type="text" class="form-control" value="${prefill.address || ""}" placeholder="Street address or landmark" oninput="createAccountDirty=true;" />
+                </div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;">4. Account Assignment &amp; Notes</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                  <label class="form-label">Account Owner <span style="color:var(--rose-text);">*</span></label>
+                  <select id="ca-owner" class="form-control" onchange="createAccountDirty=true;">
+                    ${activeOwners.map(o => `<option value="${o}" ${(prefill.owner || CURRENT_REP) === o ? "selected" : ""}>${o}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">Account Status</label>
+                  <select id="ca-status" class="form-control" onchange="createAccountDirty=true;">
+                    <option value="Prospect" selected>Prospect</option>
+                    <option value="Active Customer">Active Customer</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+                <div style="grid-column:span 2;">
+                  <label class="form-label">Internal Notes</label>
+                  <textarea id="ca-notes" class="form-control" style="height:60px;padding:8px 12px;resize:none;" placeholder="Optional internal sales notes..." oninput="createAccountDirty=true;"></textarea>
+                </div>
+              </div>
+            </div>
+            <div id="ca-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;"></div>
+          </div>
+          <div style="padding:14px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="closeCreateAccountDrawer()">Cancel</button>
+            <button id="ca-submit" class="btn-primary" onclick="submitCreateAccount()">Create Account</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function checkAccountDuplicate() {
+      const name = (document.getElementById("ca-name")?.value || "").trim().toLowerCase();
+      const phone = (document.getElementById("ca-phone")?.value || "").trim();
+      const email = (document.getElementById("ca-email")?.value || "").trim().toLowerCase();
+      const warn = document.getElementById("ca-dup-warn");
+      if (!warn) return;
+      const dup = data.accounts.find(a =>
+        (name && a.name.toLowerCase() === name) ||
+        (phone && a.phone && a.phone.includes(phone)) ||
+        (email && a.email && a.email.toLowerCase() === email)
+      );
+      if (dup) {
+        warn.innerHTML = `Possible duplicate account found: <strong>${dup.name}</strong> (${dup.city}). <a href="#" onclick="event.preventDefault();closeCreateAccountDrawer(true);openAccountDetail('${dup.id}');" style="color:var(--cta-dark);font-weight:600;">Review Existing Account →</a>`;
+        warn.style.display = "block";
+      } else {
+        warn.style.display = "none";
+      }
+    }
+
+    function closeCreateAccountDrawer(force) {
+      if (!force && createAccountDirty && !confirm("Discard unsaved account changes?")) return;
+      const el = document.getElementById("drawer-create-account");
+      if (el) el.style.display = "none";
+    }
+
+    function submitCreateAccount() {
+      const name = (document.getElementById("ca-name").value || "").trim();
+      const type = document.getElementById("ca-type").value;
+      const roomBand = document.getElementById("ca-rooms").value;
+      const phone = (document.getElementById("ca-phone").value || "").trim();
+      const cc = document.getElementById("ca-cc").value;
+      const email = (document.getElementById("ca-email").value || "").trim();
+      const country = (document.getElementById("ca-country").value || "").trim();
+      const city = (document.getElementById("ca-city").value || "").trim();
+      const owner = document.getElementById("ca-owner").value;
+      const status = document.getElementById("ca-status").value;
+      const errEl = document.getElementById("ca-err");
+
+      if (!name || !type || !roomBand || !phone || !country || !city || !owner) {
+        errEl.textContent = "Please fill in all required fields (*).";
+        errEl.style.display = "block";
+        return;
+      }
+      errEl.style.display = "none";
+      const newId = "A" + (data.accounts.length + 1);
+      data.accounts.unshift({
+        id: newId,
+        name,
+        type,
+        rooms: parseInt(roomBand, 10) || 25,
+        roomBand,
+        website: (document.getElementById("ca-web").value || "").trim(),
+        phone: cc + " " + phone,
+        email,
+        country,
+        state: (document.getElementById("ca-state").value || "").trim(),
+        city,
+        pin: (document.getElementById("ca-pin").value || "").trim(),
+        address: (document.getElementById("ca-addr").value || "").trim(),
+        owner,
+        status,
+        createdDate: "2026-12-17",
+        notes: (document.getElementById("ca-notes").value || "").trim()
+      });
+      createAccountDirty = false;
+      closeCreateAccountDrawer(true);
+      render();
+      showToast("Account '" + name + "' created");
+    }
+
+    let crmFormModalCallback = null;
+    function openCrmFormModal(cfg) {
+      let el = document.getElementById("modal-crm-form");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "modal-crm-form";
+        el.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.45);z-index:85;display:none;align-items:center;justify-content:center;padding:16px;";
+        el.addEventListener("click", (ev) => { if (ev.target === el) el.style.display = "none"; });
+        document.body.appendChild(el);
+      }
+      crmFormModalCallback = cfg.onSubmit;
+      const fieldsHtml = (cfg.fields || []).map(f => {
+        if (f.type === "select") {
+          return `<div><label class="form-label">${f.label}${f.required ? ' <span style="color:var(--rose-text);">*</span>' : ''}</label><select id="cfm-${f.id}" class="form-control">${(f.options || []).map(o => `<option value="${o}" ${o === f.value ? "selected" : ""}>${o}</option>`).join("")}</select></div>`;
+        }
+        if (f.type === "textarea") {
+          return `<div><label class="form-label">${f.label}${f.required ? ' <span style="color:var(--rose-text);">*</span>' : ''}</label><textarea id="cfm-${f.id}" class="form-control" style="height:72px;padding:8px 12px;resize:none;" placeholder="${f.placeholder || ""}">${f.value || ""}</textarea></div>`;
+        }
+        return `<div><label class="form-label">${f.label}${f.required ? ' <span style="color:var(--rose-text);">*</span>' : ''}</label><input id="cfm-${f.id}" type="${f.type || "text"}" class="form-control" value="${f.value || ""}" placeholder="${f.placeholder || ""}" /></div>`;
+      }).join("");
+
+      el.innerHTML = `
+        <div style="width:460px;max-width:94vw;background:var(--bg-card);border:1px solid var(--border-primary);border-radius:14px;box-shadow:0 20px 45px rgba(0,0,0,0.2);overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2 style="font-size:16px;font-weight:700;margin:0;">${cfg.title}</h2>
+              ${cfg.subtitle ? `<p style="font-size:12px;color:var(--text-muted);margin:3px 0 0;">${cfg.subtitle}</p>` : ""}
+            </div>
+            <button class="btn-secondary btn-sm" onclick="document.getElementById('modal-crm-form').style.display='none'">✕</button>
+          </div>
+          <div style="padding:18px 20px;display:flex;flex-direction:column;gap:12px;">
+            ${fieldsHtml}
+            <div id="cfm-err" style="display:none;font-size:12px;color:var(--rose-text);font-weight:600;"></div>
+          </div>
+          <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:var(--bg-card);">
+            <button class="btn-secondary" onclick="document.getElementById('modal-crm-form').style.display='none'">Cancel</button>
+            <button class="btn-primary" onclick="submitCrmFormModal()">${cfg.submitLabel || "Save"}</button>
+          </div>
+        </div>
+      `;
+      el.style.display = "flex";
+    }
+
+    function submitCrmFormModal() {
+      if (!crmFormModalCallback) return;
+      const res = crmFormModalCallback();
+      if (res !== false) {
+        document.getElementById("modal-crm-form").style.display = "none";
+      }
+    }
+
     function renderPlaceholderView(el, view) {
       const title = view.charAt(0).toUpperCase() + view.slice(1);
       el.innerHTML = `
@@ -9889,10 +12402,31 @@
     function openActionMenu(e, items) {
       e.stopPropagation();
       const menu = document.getElementById("global-action-menu");
+      const autoIcon = (lbl) => {
+        const s = (lbl || "").toLowerCase();
+        if (s.includes("view") || s.includes("preview")) return "eye";
+        if (s.includes("edit")) return "pencil";
+        if (s.includes("convert")) return "arrow-right-circle";
+        if (s.includes("reassign") || s.includes("owner")) return "arrow-left-right";
+        if (s.includes("role")) return "shield";
+        if (s.includes("team")) return "users";
+        if (s.includes("complete") || s.includes("won")) return "check-circle-2";
+        if (s.includes("reschedule") || s.includes("follow")) return "calendar-clock";
+        if (s.includes("activate") && !s.includes("deact")) return "user-check";
+        if (s.includes("deactivate")) return "user-x";
+        if (s.includes("cancel") || s.includes("lost")) return "x-circle";
+        if (s.includes("delete")) return "trash-2";
+        if (s.includes("download") || s.includes("export")) return "download";
+        if (s.includes("log")) return "activity";
+        if (s.includes("deal")) return "briefcase";
+        if (s.includes("lead")) return "sparkles";
+        return "chevron-right";
+      };
       menu.innerHTML = items.map((it, idx) => {
         if (it.sep) return '<div class="action-menu-sep"></div>';
         const clr = it.color ? 'color:' + it.color + ' !important;font-weight:600;' : '';
-        const ic = it.icon ? '<i data-lucide="' + it.icon + '" style="width:14px;height:14px;flex-shrink:0;"></i>' : '';
+        const iconName = it.icon || autoIcon(it.label);
+        const ic = '<i data-lucide="' + iconName + '" style="width:14px;height:14px;flex-shrink:0;"></i>';
         return '<button type="button" class="action-menu-item ' + (it.danger ? 'danger' : '') + '" style="display:flex;align-items:center;gap:8px;' + clr + '" data-idx="' + idx + '">' + ic + '<span>' + it.label + '</span></button>';
       }).join("");
       if (window.lucide) lucide.createIcons();
