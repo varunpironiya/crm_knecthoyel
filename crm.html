@@ -1878,6 +1878,86 @@
       padding: 10px 12px;
       line-height: 1.45;
     }
+    /* Real Inline Feather SVG Icons for Select, Date & Time Inputs */
+    select.select-input,
+    select.form-control,
+    input[type="date"],
+    input[type="time"] {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: none !important;
+      padding-right: 30px !important;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .ksel-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+    }
+    .ksel-wrap.ksel-full {
+      display: flex;
+      width: 100%;
+    }
+    .ksel-wrap > select,
+    .ksel-wrap > input {
+      width: 100%;
+    }
+    input[type="date"].ksel-mirrored,
+    input[type="time"].ksel-mirrored {
+      color: transparent !important;
+      caret-color: transparent !important;
+    }
+    .ksel-val {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      pointer-events: none;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ksel-val.ksel-placeholder {
+      color: var(--text-muted);
+    }
+    .ksel-chev {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: #52525B;
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    .kpi-sub { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .kpi-sub svg { flex-shrink: 0; }
+    .kp-popover { position: fixed; z-index: 10000; background: #FFFFFF; border: 1px solid var(--border-primary); border-radius: 10px; box-shadow: 0 12px 32px rgba(24,24,27,0.14); padding: 12px; font-family: "Manrope", Inter, system-ui, sans-serif; color: var(--text-primary); width: 288px; user-select: none; }
+    .kp-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .kp-nav-btn { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border-primary); background: #FFFFFF; color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+    .kp-nav-btn:hover { border-color: var(--cta-dark); color: var(--cta-dark); }
+    .kp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+    .kp-dow { font-size: 10.5px; font-weight: 600; color: var(--text-muted); padding: 4px 0; }
+    .kp-day { height: 32px; border-radius: 7px; border: 1px solid transparent; background: transparent; font-family: inherit; font-size: 12px; font-weight: 500; color: var(--text-primary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+    .kp-day:hover:not(:disabled) { background: var(--bg-secondary); color: var(--cta-dark); }
+    .kp-day.other { color: var(--text-muted-2); }
+    .kp-day.today { border-color: var(--cta-dark); font-weight: 700; }
+    .kp-day.selected { background: var(--cta-dark); color: #FFFFFF; font-weight: 700; }
+    .kp-day.in-range { background: var(--bg-secondary); color: var(--cta-dark); border-radius: 0; }
+    .kp-quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .kp-chip { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-primary); background: var(--bg-app); font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+    .kp-chip:hover { border-color: var(--cta-dark); color: var(--cta-dark); background: var(--bg-secondary); }
+    .kp-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-primary); gap: 6px; }
+    :focus-visible { outline-color: var(--cta-dark); }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--cta-dark); }
   </style>
 </head>
 
@@ -2724,27 +2804,27 @@
 
         <div class="kpi-grid">
           <button class="kpi-card" onclick="navigate('leads', { leadFilter: 'All' })">
-            <div class="kpi-top"><span class="kpi-label">Total Leads</span><span style="color:#10B981;font-size:17px;font-weight:700;line-height:1;">↗</span></div>
+            <div class="kpi-top"><span class="kpi-label">Total Leads</span><i data-lucide="arrow-up-right" style="width:16px;height:16px;color:#10B981;"></i></div>
             <div class="kpi-val tabular-nums" style="font-size:26px;">${leads.length}</div>
-            <div class="kpi-sub"><span style="color:var(--emerald-text);font-weight:600;">↗ +12%</span> ${rangeLabel}</div>
+            <div class="kpi-sub"><span style="color:var(--emerald-text);font-weight:600;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>+12%</span> ${rangeLabel}</div>
           </button>
 
           <button class="kpi-card" onclick="navigate('leads', { leadFilter: 'Qualified' })">
-            <div class="kpi-top"><span class="kpi-label">Qualified Leads</span><span style="color:#10B981;font-size:17px;font-weight:700;line-height:1;">↗</span></div>
+            <div class="kpi-top"><span class="kpi-label">Qualified Leads</span><i data-lucide="arrow-up-right" style="width:16px;height:16px;color:#10B981;"></i></div>
             <div class="kpi-val tabular-nums" style="font-size:26px;">${qualifiedLeads.length}</div>
-            <div class="kpi-sub"><span style="color:var(--emerald-text);font-weight:600;">↗ ${leads.length ? Math.round((qualifiedLeads.length / leads.length) * 100) : 0}% conv.</span> ${rangeLabel}</div>
+            <div class="kpi-sub"><span style="color:var(--emerald-text);font-weight:600;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>${leads.length ? Math.round((qualifiedLeads.length / leads.length) * 100) : 0}% conv.</span> ${rangeLabel}</div>
           </button>
 
           <button class="kpi-card" onclick="navigate('deals', { dealFilter: 'Active' })">
-            <div class="kpi-top"><span class="kpi-label">Active Deals</span><span style="color:#FF6A00;font-size:17px;font-weight:700;line-height:1;">→</span></div>
+            <div class="kpi-top"><span class="kpi-label">Active Deals</span><i data-lucide="arrow-right" style="width:16px;height:16px;color:#FF6A00;"></i></div>
             <div class="kpi-val tabular-nums" style="font-size:26px;">${activeDeals.length}</div>
-            <div class="kpi-sub tabular-nums"><span style="color:var(--gold);font-weight:600;">→ ${formatINR(activePipelineVal)}</span> ${rangeLabel}</div>
+            <div class="kpi-sub tabular-nums"><span style="color:var(--gold);font-weight:600;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-right" style="width:12px;height:12px;"></i>${formatINR(activePipelineVal)}</span> ${rangeLabel}</div>
           </button>
 
           <button class="kpi-card" onclick="navigate('deals', { dealFilter: 'Closed Won' })">
-            <div class="kpi-top"><span class="kpi-label">Won Deals</span><span style="color:#10B981;font-size:17px;font-weight:700;line-height:1;">↗</span></div>
+            <div class="kpi-top"><span class="kpi-label">Won Deals</span><i data-lucide="arrow-up-right" style="width:16px;height:16px;color:#10B981;"></i></div>
             <div class="kpi-val tabular-nums" style="font-size:26px;">${wonDeals.length}</div>
-            <div class="kpi-sub tabular-nums"><span style="color:var(--emerald-text);font-weight:600;">↗ ${formatINR(wonVal)}</span> ${rangeLabel}</div>
+            <div class="kpi-sub tabular-nums"><span style="color:var(--emerald-text);font-weight:600;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>${formatINR(wonVal)}</span> ${rangeLabel}</div>
           </button>
         </div>
 
@@ -3140,7 +3220,7 @@
 
         <div class="kpi-grid">
           <button class="kpi-card" onclick="state.leadFilter='All';render();">
-            <div class="kpi-top"><span class="kpi-label">Total Leads</span><span style="color:#10B981;font-size:17px;font-weight:700;line-height:1;">↗</span></div>
+            <div class="kpi-top"><span class="kpi-label">Total Leads</span><i data-lucide="arrow-up-right" style="width:16px;height:16px;color:#10B981;"></i></div>
             <div class="kpi-mid"><div class="kpi-val tabular-nums" style="font-size:24px;">${counts.All}</div></div>
             <div class="kpi-sub">${state.role === "manager" ? "All team leads" : "My assigned leads"}</div>
           </button>
@@ -3150,7 +3230,7 @@
             <div class="kpi-sub">Awaiting initial outreach</div>
           </button>
           <button class="kpi-card" onclick="state.leadFilter='Qualified';render();">
-            <div class="kpi-top"><span class="kpi-label">Qualified Leads</span><span style="color:#10B981;font-size:17px;font-weight:700;line-height:1;">↗</span></div>
+            <div class="kpi-top"><span class="kpi-label">Qualified Leads</span><i data-lucide="arrow-up-right" style="width:16px;height:16px;color:#10B981;"></i></div>
             <div class="kpi-mid"><div class="kpi-val tabular-nums" style="font-size:24px;">${counts.Qualified}</div></div>
             <div class="kpi-sub">Ready for PMS demo</div>
           </button>
@@ -3178,7 +3258,7 @@
             ${leadsUI.viewMode === "table" ? `<button class="btn-secondary" title="Configure Columns" onclick="leadsUI.colMenuOpen=!leadsUI.colMenuOpen;render();"><i data-lucide="columns-3" style="width:13px;height:13px;"></i> Columns</button>` : ""}
             <div class="role-switch">
               <button class="role-btn ${leadsUI.viewMode === "table" ? "active" : ""}" title="Table View" onclick="setLeadsView('table')"><i data-lucide="table-2" style="width:13px;height:13px;"></i></button>
-              <button class="role-btn ${leadsUI.viewMode === "card" ? "active" : ""}" title="Card View" onclick="setLeadsView('card')"><i data-lucide="layout-grid" style="width:13px;height:13px;"></i></button>
+              <button class="role-btn ${leadsUI.viewMode === "kanban" ? "active" : ""}" title="Kanban View" onclick="setLeadsView('kanban')"><i data-lucide="kanban" style="width:13px;height:13px;"></i></button>
             </div>
             ${leadsUI.colMenuOpen && leadsUI.viewMode === "table" ? `
               <div class="col-menu">
@@ -3221,7 +3301,7 @@
           </div>
         ` : ""}
 
-        ${leadsUI.viewMode === "table" ? `
+        ${leadsUI.viewMode === "kanban" ? renderLeadsKanbanHTML(filtered) : leadsUI.viewMode === "table" ? `
           <div class="card" style="padding:0;overflow:hidden;">
             <div class="table-wrap">
               <table>
@@ -6425,7 +6505,7 @@
 
         <div class="kpi-grid">
           <button class="kpi-card" onclick="state.dealFilter='Active';render();">
-            <div class="kpi-top"><span class="kpi-label">Active Deals</span><span style="color:#FF6A00;font-size:17px;font-weight:700;line-height:1;">→</span></div>
+            <div class="kpi-top"><span class="kpi-label">Active Deals</span><i data-lucide="arrow-right" style="width:16px;height:16px;color:#FF6A00;"></i></div>
             <div class="kpi-mid"><div class="kpi-val tabular-nums" style="font-size:24px;">${openDeals.length}</div></div>
             <div class="kpi-sub">Open opportunities</div>
           </button>
@@ -6995,7 +7075,7 @@
 
         <div class="kpi-grid" style="margin-bottom:14px;">
           <div class="kpi-card" style="cursor:default;">
-            <div class="kpi-top"><span class="kpi-label">Active Deals</span><span style="color:#FF6A00;font-size:17px;font-weight:700;line-height:1;">→</span></div>
+            <div class="kpi-top"><span class="kpi-label">Active Deals</span><i data-lucide="arrow-right" style="width:16px;height:16px;color:#FF6A00;"></i></div>
             <div class="kpi-mid"><div class="kpi-val tabular-nums" style="font-size:22px;">${openDeals.length}</div></div>
             <div class="kpi-sub">Open opportunities</div>
           </div>
@@ -7201,7 +7281,7 @@
         footHTML = `
           <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="if(confirm('Cancel this activity?')){a=data.activitiesList.find(x=>x.id==='${a.id}');a.status='Cancelled';a.updatedAt='Just now';closeDrawer('drawer-activity-detail');render();}">Cancel Activity</button>
           <div style="display:flex;gap:8px;">
-            <button class="btn-secondary btn-sm" onclick="const dt=prompt('Reschedule (YYYY-MM-DD HH:MM):','${a.dateTime}');if(dt&&dt.trim()){const x=data.activitiesList.find(z=>z.id==='${a.id}');x.dateTime=dt.trim();x.updatedAt='Just now';openActivityDetailDrawer('${a.id}');render();}">Reschedule</button>
+            <button class="btn-secondary btn-sm" onclick="openRescheduleActivityModal('${a.id}')">Reschedule</button>
             <button class="btn-primary btn-sm" onclick="const x=data.activitiesList.find(z=>z.id==='${a.id}');x.status='Completed';x.updatedAt='Just now';openActivityDetailDrawer('${a.id}');render();">Mark as Completed</button>
           </div>
         `;
@@ -7504,8 +7584,10 @@
             <select class="select-input" onchange="activitiesUI.relatedType=this.value;render();">
               ${["All", "Lead", "Account", "Contact", "Deal"].map(r => `<option value="${r}" ${activitiesUI.relatedType === r ? "selected" : ""}>${r === "All" ? "Related: All" : r}</option>`).join("")}
             </select>
-            <input type="date" class="date-input" title="Start Date" value="${activitiesUI.startDate}" onchange="activitiesUI.startDate=this.value;render();" />
-            <input type="date" class="date-input" title="End Date" value="${activitiesUI.endDate}" onchange="activitiesUI.endDate=this.value;render();" />
+            <button type="button" class="select-input" style="display:inline-flex;align-items:center;gap:8px;min-width:190px;justify-content:space-between;background:#FFFFFF;cursor:pointer;" onclick="openKnectDateRangePicker(this, activitiesUI.startDate, activitiesUI.endDate, (st, en) => { activitiesUI.startDate=st; activitiesUI.endDate=en; render(); })">
+              <span class="tabular-nums" style="color:${activitiesUI.startDate || activitiesUI.endDate ? "var(--text-primary)" : "var(--text-muted)"};font-weight:${activitiesUI.startDate || activitiesUI.endDate ? "600" : "400"};">${activitiesUI.startDate && activitiesUI.endDate ? formatDisplayDateShort(activitiesUI.startDate) + " – " + formatDisplayDateShort(activitiesUI.endDate) : activitiesUI.startDate ? formatDisplayDateShort(activitiesUI.startDate) + " – End" : "Select Date Range"}</span>
+              <i data-lucide="calendar" style="width:14px;height:14px;color:#52525B;flex-shrink:0;"></i>
+            </button>
             <button class="btn-secondary btn-sm" style="margin-left:auto;" onclick="activitiesUI.tab='All';activitiesUI.search='';activitiesUI.type='All';activitiesUI.owner='All';activitiesUI.relatedType='All';activitiesUI.startDate='';activitiesUI.endDate='';render();">Clear Filters</button>
           </div>
         </div>
@@ -7545,7 +7627,7 @@
                           ${a.status !== "Cancelled" ? `{ label: 'Edit', onClick: () => { const s=prompt('Edit Subject:', '${a.subject.replace(/'/g, "\\'")}'); if(s&&s.trim()){ data.activitiesList.find(x=>x.id==='${a.id}').subject=s.trim(); render(); } } },` : ""}
                           ${a.status === "Scheduled" ? `
                             { label: 'Mark as Completed', onClick: () => { data.activitiesList.find(x=>x.id==='${a.id}').status='Completed'; render(); } },
-                            { label: 'Reschedule', onClick: () => { const dt=prompt('New Date & Time (YYYY-MM-DD HH:MM):', '${a.dateTime}'); if(dt&&dt.trim()){ data.activitiesList.find(x=>x.id==='${a.id}').dateTime=dt.trim(); render(); } } },
+                            { label: 'Reschedule', onClick: () => openRescheduleActivityModal('${a.id}') },
                             { sep: true },
                             { label: 'Cancel', danger: true, onClick: () => { data.activitiesList.find(x=>x.id==='${a.id}').status='Cancelled'; render(); } }
                           ` : ""}
@@ -7659,10 +7741,10 @@
           <div class="form-section-title" style="margin-bottom:8px;font-size:12.5px;">Quick Actions</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn-secondary btn-sm" onclick="closeDrawer('drawer-quick-task');openCreateTaskDrawer({relatedType:'${t.relatedType}',relatedName:'${t.relatedName.replace(/'/g, "\\'")}'});createTaskUI.subject='${t.subject.replace(/'/g, "\\'")}';createTaskUI.notes='${(t.notes || "").replace(/'/g, "\\'")}';createTaskUI.priority='${t.priority}';renderCreateTaskBody();">Edit Task</button>
-            ${t.status === "Pending" ? `<button class="btn-secondary btn-sm" onclick="data.tasksList.find(x=>x.id==='${t.id}').status='In Progress';openQuickTaskDrawer('${t.id}');render();">Start Task</button>` : ""}
+            ${t.status === "Pending" ? `<button class="btn-primary btn-sm" onclick="startTaskWorkflow('${t.id}', true)">Start Task</button>` : ""}
             ${isTaskIncomplete(t) ? `
-              <button class="btn-secondary btn-sm" onclick="markTaskCompleted('${t.id}');openQuickTaskDrawer('${t.id}');">Mark as Completed</button>
-              <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="if(confirm('Cancel this task?')){data.tasksList.find(x=>x.id==='${t.id}').status='Cancelled';openQuickTaskDrawer('${t.id}');render();}">Cancel Task</button>
+              <button class="btn-primary btn-sm" onclick="openCompleteTaskModal('${t.id}')">Mark as Completed</button>
+              <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="openCancelTaskModal('${t.id}')">Cancel Task</button>
             ` : ""}
           </div>
         </div>
@@ -7766,22 +7848,21 @@
       let footHTML = "";
       if (t.status === "Pending") {
         footHTML = `
-          <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="if(confirm('Cancel this task?')){data.tasksList.find(x=>x.id==='${t.id}').status='Cancelled';openTaskDetailDrawer('${t.id}');render();}">Cancel Task</button>
-          <div style="display:flex;gap:8px;">
-            <button class="btn-secondary btn-sm" onclick="data.tasksList.find(x=>x.id==='${t.id}').status='In Progress';openTaskDetailDrawer('${t.id}');render();">Start Task</button>
-            <button class="btn-primary btn-sm" onclick="markTaskCompleted('${t.id}');openTaskDetailDrawer('${t.id}');">Mark as Completed</button>
-          </div>
+          <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="openCancelTaskModal('${t.id}')">Cancel Task</button>
+          <button class="btn-primary btn-sm" onclick="startTaskWorkflow('${t.id}')">Start Task</button>
         `;
       } else if (t.status === "In Progress") {
         footHTML = `
-          <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="if(confirm('Cancel this task?')){data.tasksList.find(x=>x.id==='${t.id}').status='Cancelled';openTaskDetailDrawer('${t.id}');render();}">Cancel Task</button>
-          <button class="btn-primary btn-sm" onclick="markTaskCompleted('${t.id}');openTaskDetailDrawer('${t.id}');">Mark as Completed</button>
+          <button class="btn-secondary btn-sm" style="color:var(--rose-text);" onclick="openCancelTaskModal('${t.id}')">Cancel Task</button>
+          <button class="btn-primary btn-sm" onclick="openCompleteTaskModal('${t.id}')">Mark as Completed</button>
         `;
-      } else {
+      } else if (t.status === "Completed") {
         footHTML = `
-          <button class="btn-secondary btn-sm" onclick="if(confirm('Reopen this task?')){data.tasksList.find(x=>x.id==='${t.id}').status='Pending';openTaskDetailDrawer('${t.id}');render();}">Reopen Task</button>
+          <button class="btn-secondary btn-sm" onclick="openReopenTaskModal('${t.id}')">Reopen Task</button>
           <button class="btn-secondary btn-sm" onclick="closeDrawer('drawer-task-detail')">Close</button>
         `;
+      } else {
+        footHTML = `<button class="btn-secondary btn-sm" onclick="closeDrawer('drawer-task-detail')">Close</button>`;
       }
       document.getElementById("td-footer").innerHTML = footHTML;
 
@@ -8036,8 +8117,10 @@
             <select class="select-input" onchange="tasksUI.relatedType=this.value;render();">
               ${["All", "Lead", "Account", "Contact", "Deal"].map(r => `<option value="${r}" ${tasksUI.relatedType === r ? "selected" : ""}>${r === "All" ? "Related: All" : r}</option>`).join("")}
             </select>
-            <input type="date" class="date-input" title="Due From" value="${tasksUI.startDate}" onchange="tasksUI.startDate=this.value;render();" />
-            <input type="date" class="date-input" title="Due To" value="${tasksUI.endDate}" onchange="tasksUI.endDate=this.value;render();" />
+            <button type="button" class="select-input" style="display:inline-flex;align-items:center;gap:8px;min-width:190px;justify-content:space-between;background:#FFFFFF;cursor:pointer;" onclick="openKnectDateRangePicker(this, tasksUI.startDate, tasksUI.endDate, (st, en) => { tasksUI.startDate=st; tasksUI.endDate=en; render(); })">
+              <span class="tabular-nums" style="color:${tasksUI.startDate || tasksUI.endDate ? "var(--text-primary)" : "var(--text-muted)"};font-weight:${tasksUI.startDate || tasksUI.endDate ? "600" : "400"};">${tasksUI.startDate && tasksUI.endDate ? formatDisplayDateShort(tasksUI.startDate) + " – " + formatDisplayDateShort(tasksUI.endDate) : tasksUI.startDate ? formatDisplayDateShort(tasksUI.startDate) + " – End" : "Select Date Range"}</span>
+              <i data-lucide="calendar" style="width:14px;height:14px;color:#52525B;flex-shrink:0;"></i>
+            </button>
             <button class="btn-secondary btn-sm" style="margin-left:auto;" onclick="tasksUI.tab='All';tasksUI.search='';tasksUI.priority='All';tasksUI.status='All';tasksUI.owner='All';tasksUI.relatedType='All';tasksUI.startDate='';tasksUI.endDate='';render();">Clear Filters</button>
           </div>
         </div>
@@ -8076,10 +8159,12 @@
                         <button type="button" class="btn-secondary btn-sm" style="width:28px;height:28px;padding:0;justify-content:center;" title="Actions" onclick="openActionMenu(event, [
                           { label: 'View Details', onClick: () => openTaskDetailDrawer('${t.id}') },
                           { label: 'Edit Task', onClick: () => { const s=prompt('Edit Task Subject:','${t.subject.replace(/'/g, "\\'")}'); if(s&&s.trim()){ data.tasksList.find(x=>x.id==='${t.id}').subject=s.trim(); render(); } } },
+                          ${t.status === "Pending" ? `{ label: 'Start Task', onClick: () => startTaskWorkflow('${t.id}') },` : ""}
+                          ${t.status === "In Progress" ? `{ label: 'Mark as Completed', onClick: () => openCompleteTaskModal('${t.id}') },` : ""}
+                          ${t.status === "Completed" ? `{ label: 'Reopen Task', onClick: () => openReopenTaskModal('${t.id}') },` : ""}
                           ${isTaskIncomplete(t) ? `
-                            { label: 'Mark as Completed', onClick: () => markTaskCompleted('${t.id}') },
                             { sep: true },
-                            { label: 'Cancel Task', danger: true, onClick: () => { data.tasksList.find(x=>x.id==='${t.id}').status='Cancelled'; render(); } }
+                            { label: 'Cancel Task', danger: true, onClick: () => openCancelTaskModal('${t.id}') }
                           ` : ""}
                         ])">⋮</button>
                       </td>
@@ -12490,6 +12575,8 @@
         if (s.includes("reassign") || s.includes("owner")) return "arrow-left-right";
         if (s.includes("role")) return "shield";
         if (s.includes("team")) return "users";
+        if (s.includes("start")) return "play";
+        if (s.includes("reopen")) return "rotate-ccw";
         if (s.includes("complete") || s.includes("won")) return "check-circle-2";
         if (s.includes("reschedule") || s.includes("follow")) return "calendar-clock";
         if (s.includes("activate") && !s.includes("deact")) return "user-check";
@@ -12906,7 +12993,7 @@
                 <div style="margin-left:10px;padding-left:10px;border-left:2px solid var(--border-primary);display:flex;flex-direction:column;gap:5px;font-size:11.5px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;color:var(--text-secondary);">
                     <span>Ready for Payout</span>
-                    <span class="tabular-nums" style="font-weight:600;color:#0284C7;">${formatINR(totalReady)}</span>
+                    <span class="tabular-nums" style="font-weight:600;color:var(--cta-dark);">${formatINR(totalReady)}</span>
                   </div>
                   <div style="display:flex;justify-content:space-between;align-items:center;color:var(--text-secondary);">
                     <span>Paid</span>
@@ -15333,6 +15420,503 @@
       if (!emp) return;
       const note = `Team: ${emp.team} | Target: ${formatINR(emp.target)} | Achieved: ${formatINR(emp.achieved)} (${emp.pct}%) | Deals: ${emp.deals} | Target Status: ${emp.status} || Incentive Statuses — Pending Approval: ${formatINR(emp.pending)} | Approved: ${formatINR(emp.approved)} | Ready for Payout: ${formatINR(emp.ready)} | Paid: ${formatINR(emp.paid)} | Rejected: ${formatINR(emp.rejected)}`;
       openDetail(emp.name, `${emp.role} · Target: ${emp.status}`, "", note);
+    }
+
+    // ==================== REAL FEATHER SVG ICONS (SELECT, DATE, TIME) ====================
+    function makeFeatherSVG(innerMarkup) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "ksel-chev");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.innerHTML = innerMarkup;
+      return svg;
+    }
+    function enhanceSelectsWithFeatherSVG() {
+      document.querySelectorAll("select.select-input, select.form-control, input[type='date'], input[type='time']").forEach(el => {
+        if (el.parentElement && el.parentElement.classList.contains("ksel-wrap")) return;
+        const wrap = document.createElement("span");
+        const hasFixedWidth = el.style.width && el.style.width !== "100%";
+        const isFull = !hasFixedWidth && (el.classList.contains("form-control") || el.style.width === "100%");
+        wrap.className = "ksel-wrap" + (isFull ? " ksel-full" : "");
+        if (hasFixedWidth) { wrap.style.width = el.style.width; wrap.style.flexShrink = "0"; el.style.width = "100%"; }
+        if (el.style.flex) { wrap.style.flex = el.style.flex; el.style.flex = ""; }
+        el.parentNode.insertBefore(wrap, el);
+        wrap.appendChild(el);
+        const iconHTML = el.tagName === "SELECT"
+          ? "<polyline points='6 9 12 15 18 9'/>"
+          : el.type === "date"
+            ? "<rect x='3' y='4' width='18' height='18' rx='2' ry='2'/><line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/><line x1='3' y1='10' x2='21' y2='10'/>"
+            : "<circle cx='12' cy='12' r='10'/><polyline points='12 6 12 12 16 14'/>";
+        wrap.appendChild(makeFeatherSVG(iconHTML));
+        if (el.type === "date" || el.type === "time") {
+          el.classList.add("ksel-mirrored");
+          const valSpan = document.createElement("span");
+          valSpan.className = "ksel-val";
+          const syncVal = () => {
+            const v = el.value;
+            if (!v) {
+              valSpan.textContent = el.type === "date" ? "dd/mm/yyyy" : "--:--";
+              valSpan.classList.add("ksel-placeholder");
+            } else if (el.type === "date") {
+              const parts = v.split("-");
+              valSpan.textContent = parts.length === 3 ? (parts[2] + "/" + parts[1] + "/" + parts[0]) : v;
+              valSpan.classList.remove("ksel-placeholder");
+            } else {
+              const parts = v.split(":");
+              let h = parseInt(parts[0], 10);
+              const m = parts[1] || "00";
+              const ap = h >= 12 ? "PM" : "AM";
+              h = h % 12 || 12;
+              valSpan.textContent = String(h).padStart(2, "0") + ":" + m + " " + ap;
+              valSpan.classList.remove("ksel-placeholder");
+            }
+          };
+          syncVal();
+          el.addEventListener("input", syncVal);
+          el.addEventListener("change", syncVal);
+          wrap.appendChild(valSpan);
+        }
+      });
+    }
+    const kselObserver = new MutationObserver(() => enhanceSelectsWithFeatherSVG());
+    kselObserver.observe(document.body, { childList: true, subtree: true });
+    enhanceSelectsWithFeatherSVG();
+
+    // ==================== RESCHEDULE ACTIVITY MODAL ====================
+    let rescheduleActState = null;
+
+    function formatDisplayDateShort(iso) {
+      if (!iso) return "—";
+      const p = iso.split("-");
+      return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : iso;
+    }
+
+    function formatDisplayTimeShort(hhmm) {
+      if (!hhmm) return "—";
+      const p = hhmm.split(":");
+      let h = parseInt(p[0], 10);
+      const m = p[1] || "00";
+      const ap = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return String(h).padStart(2, "0") + ":" + m + " " + ap;
+    }
+
+    function openRescheduleActivityModal(id) {
+      const a = (data.activitiesList || []).find(x => x.id === id);
+      if (!a) return;
+      const parts = (a.dateTime || "2026-12-23 11:00").split(" ");
+      rescheduleActState = {
+        id: a.id,
+        subject: a.subject || "—",
+        type: a.type || "Activity",
+        related: a.relatedName ? (a.relatedName + (a.relatedType ? " (" + a.relatedType + ")" : "")) : "—",
+        owner: a.owner || "—",
+        curDate: parts[0] || "",
+        curTime: (parts[1] || "11:00").slice(0, 5),
+        newDate: "",
+        newTime: "",
+        reason: "",
+        error: ""
+      };
+      renderRescheduleActivityModal();
+    }
+
+    function closeRescheduleActivityModal() {
+      rescheduleActState = null;
+      const el = document.getElementById("modal-reschedule-activity");
+      if (el) el.remove();
+    }
+
+    function confirmRescheduleActivity() {
+      const st = rescheduleActState;
+      if (!st) return;
+      if (!st.newDate || !st.newTime) {
+        st.error = "Both New Date and New Time are required.";
+        renderRescheduleActivityModal();
+        return;
+      }
+      if (st.newDate < "2026-12-23") {
+        st.error = "New date cannot be in the past.";
+        renderRescheduleActivityModal();
+        return;
+      }
+      if (st.newDate === st.curDate && st.newTime === st.curTime) {
+        st.error = "Please choose a different date or time than the current schedule.";
+        renderRescheduleActivityModal();
+        return;
+      }
+      const a = (data.activitiesList || []).find(x => x.id === st.id);
+      if (a) {
+        a.dateTime = st.newDate + " " + st.newTime;
+        a.status = "Scheduled";
+        a.updatedAt = "Just now";
+        if (st.reason.trim()) {
+          a.notes = (a.notes ? a.notes + "\n" : "") + "[Rescheduled] " + st.reason.trim();
+        }
+      }
+      closeRescheduleActivityModal();
+      if (typeof showToast === "function") showToast("Activity rescheduled successfully.");
+      render();
+      if (document.getElementById("drawer-activity-detail")?.classList.contains("open")) {
+        openActivityDetailDrawer(st.id);
+      }
+    }
+
+    function renderRescheduleActivityModal() {
+      const existing = document.getElementById("modal-reschedule-activity");
+      if (existing) existing.remove();
+      const st = rescheduleActState;
+      if (!st) return;
+      const canSave = Boolean(st.newDate && st.newTime && st.newDate >= "2026-12-23" && !(st.newDate === st.curDate && st.newTime === st.curTime));
+
+      const bd = document.createElement("div");
+      bd.id = "modal-reschedule-activity";
+      bd.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.42);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;";
+      bd.onclick = () => closeRescheduleActivityModal();
+      bd.innerHTML = `
+        <div onclick="event.stopPropagation();" style="width:480px;max-width:100%;background:#FFFFFF;border:1px solid var(--border-primary);border-radius:12px;box-shadow:0 20px 45px rgba(24,24,27,0.16);overflow:hidden;display:flex;flex-direction:column;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:var(--text-primary);">Reschedule Activity</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Change the date and time of this scheduled activity.</div>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeRescheduleActivityModal()">✕</button>
+          </div>
+
+          <div style="padding:16px 20px;display:flex;flex-direction:column;gap:14px;">
+            <div style="padding:10px 14px;background:#FFFFFF;border:1px solid var(--border-primary);border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:11.5px;color:var(--text-secondary);">
+              <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);display:block;font-size:10px;">Activity Subject</span><strong style="color:var(--text-secondary);font-weight:600;">${st.subject}</strong></div>
+              <div><span style="color:var(--text-muted);display:block;font-size:10px;">Activity Type</span><strong>${st.type}</strong></div>
+              <div><span style="color:var(--text-muted);display:block;font-size:10px;">Assigned To</span><strong>${st.owner}</strong></div>
+              <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);display:block;font-size:10px;">Related Record</span><strong>${st.related}</strong></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;font-size:12px;">
+              <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Current Date</span><strong class="tabular-nums">${formatDisplayDateShort(st.curDate)}</strong></div>
+              <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Current Time</span><strong class="tabular-nums">${formatDisplayTimeShort(st.curTime)}</strong></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">New Date <span style="color:#BE123C;">*</span></label>
+                <input type="date" class="form-control" min="2026-12-23" value="${st.newDate}" onchange="rescheduleActState.newDate=this.value;rescheduleActState.error='';renderRescheduleActivityModal();" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">New Time <span style="color:#BE123C;">*</span></label>
+                <input type="time" class="form-control" value="${st.newTime}" onchange="rescheduleActState.newTime=this.value;rescheduleActState.error='';renderRescheduleActivityModal();" />
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Reason for Rescheduling <span style="font-weight:400;color:var(--text-muted);">(Optional)</span></label>
+              <textarea class="form-control" rows="2" style="padding:10px 12px;min-height:64px;resize:vertical;" placeholder="Briefly note why this activity is being rescheduled..." oninput="rescheduleActState.reason=this.value;">${st.reason}</textarea>
+            </div>
+
+            ${st.error ? `<div class="field-err" style="display:block;margin-top:-6px;">${st.error}</div>` : ""}
+          </div>
+
+          <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:#FFFFFF;">
+            <button type="button" class="btn-secondary" onclick="closeRescheduleActivityModal()">Cancel</button>
+            <button type="button" class="btn-primary" ${canSave ? "" : "disabled"} style="${canSave ? "" : "opacity:0.5;cursor:not-allowed;"}" onclick="confirmRescheduleActivity()">Reschedule Activity</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(bd);
+    }
+
+    // ==================== KNECTPMS DATE RANGE PICKER ====================
+    let kpActivePopover = null;
+    function closeKnectPopover() {
+      if (kpActivePopover) { kpActivePopover.remove(); kpActivePopover = null; }
+    }
+    function positionKnectPopover(pop, anchor) {
+      const r = anchor.getBoundingClientRect();
+      const pw = pop.offsetWidth || 288;
+      const ph = pop.offsetHeight || 310;
+      let left = r.left;
+      if (left + pw > window.innerWidth - 10) left = Math.max(10, window.innerWidth - pw - 10);
+      let top = r.bottom + 6;
+      if (top + ph > window.innerHeight - 10) top = Math.max(10, r.top - ph - 6);
+      pop.style.left = left + "px";
+      pop.style.top = top + "px";
+    }
+    function openKnectDateRangePicker(anchorEl, initStart, initEnd, onApply) {
+      closeKnectPopover();
+      let start = initStart || "";
+      let end = initEnd || "";
+      const today = new Date();
+      const toISO = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      const todayStr = toISO(today);
+      let viewDate = start ? new Date(start + "T00:00:00") : new Date();
+      if (isNaN(viewDate.getTime())) viewDate = new Date();
+      let viewYear = viewDate.getFullYear();
+      let viewMonth = viewDate.getMonth();
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const pop = document.createElement("div");
+      pop.className = "kp-popover";
+      pop.onclick = e => e.stopPropagation();
+      pop.onmousedown = e => e.stopPropagation();
+      function applyRange(sVal, eVal) { onApply(sVal, eVal); closeKnectPopover(); }
+      function draw() {
+        const first = new Date(viewYear, viewMonth, 1);
+        const startDow = (first.getDay() + 6) % 7;
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const prevDays = new Date(viewYear, viewMonth, 0).getDate();
+        const cells = [];
+        for (let i = startDow - 1; i >= 0; i--) {
+          const d = prevDays - i;
+          const m = viewMonth === 0 ? 11 : viewMonth - 1;
+          const y = viewMonth === 0 ? viewYear - 1 : viewYear;
+          cells.push({ d, iso: y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), other: true });
+        }
+        for (let d = 1; d <= daysInMonth; d++) cells.push({ d, iso: viewYear + "-" + String(viewMonth + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), other: false });
+        const rem = (7 - (cells.length % 7)) % 7;
+        for (let d = 1; d <= rem; d++) {
+          const m = viewMonth === 11 ? 0 : viewMonth + 1;
+          const y = viewMonth === 11 ? viewYear + 1 : viewYear;
+          cells.push({ d, iso: y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), other: true });
+        }
+        const hint = !start ? "Click to select start date" : !end ? "Click to select end date" : (formatDisplayDateShort(start) + " – " + formatDisplayDateShort(end));
+        pop.innerHTML = `
+          <div style="font-size:11px;font-weight:600;color:var(--cta-dark);background:var(--bg-secondary);padding:5px 8px;border-radius:6px;margin-bottom:8px;text-align:center;" class="tabular-nums">${hint}</div>
+          <div class="kp-cal-head"><button type="button" class="kp-nav-btn" data-dir="-1">‹</button><span style="font-size:13px;font-weight:700;">${monthNames[viewMonth]} ${viewYear}</span><button type="button" class="kp-nav-btn" data-dir="1">›</button></div>
+          <div class="kp-cal-grid">${["Mo","Tu","We","Th","Fr","Sa","Su"].map(w => `<div class="kp-dow">${w}</div>`).join("")}${cells.map(c => {
+            const isStart = start && c.iso === start;
+            const isEnd = end && c.iso === end;
+            const inRange = start && end && c.iso > start && c.iso < end;
+            const cls = ["kp-day", c.other ? "other" : "", c.iso === todayStr ? "today" : "", (isStart || isEnd) ? "selected" : "", inRange ? "in-range" : ""].filter(Boolean).join(" ");
+            return `<button type="button" class="${cls}" data-iso="${c.iso}">${c.d}</button>`;
+          }).join("")}</div>
+          <div class="kp-quick-row"><button type="button" class="kp-chip" data-preset="today">Today</button><button type="button" class="kp-chip" data-preset="7d">Last 7 Days</button><button type="button" class="kp-chip" data-preset="month">This Month</button></div>
+          <div class="kp-foot"><button type="button" class="btn-secondary btn-sm" data-act="clear">Clear</button><button type="button" class="btn-primary btn-sm" data-act="apply" ${start && !end ? "disabled" : ""}>Apply</button></div>
+        `;
+        pop.querySelectorAll("[data-dir]").forEach(btn => { btn.onclick = () => { viewMonth += Number(btn.dataset.dir); if (viewMonth < 0) { viewMonth = 11; viewYear--; } if (viewMonth > 11) { viewMonth = 0; viewYear++; } draw(); }; });
+        pop.querySelectorAll("[data-iso]").forEach(btn => { btn.onclick = () => { const iso = btn.dataset.iso; if (!start || (start && end)) { start = iso; end = ""; } else { if (iso < start) { end = start; start = iso; } else end = iso; } draw(); }; });
+        pop.querySelectorAll("[data-preset]").forEach(btn => { btn.onclick = () => { const p = btn.dataset.preset; if (p === "today") applyRange(todayStr, todayStr); else if (p === "7d") { const d0 = new Date(today); d0.setDate(d0.getDate() - 6); applyRange(toISO(d0), todayStr); } else if (p === "month") { const d0 = new Date(today.getFullYear(), today.getMonth(), 1); const d1 = new Date(today.getFullYear(), today.getMonth() + 1, 0); applyRange(toISO(d0), toISO(d1)); } }; });
+        pop.querySelector("[data-act='clear']").onclick = () => applyRange("", "");
+        pop.querySelector("[data-act='apply']").onclick = () => applyRange(start, end || start);
+      }
+      document.body.appendChild(pop);
+      kpActivePopover = pop;
+      draw();
+      positionKnectPopover(pop, anchorEl);
+    }
+    document.addEventListener("mousedown", e => { if (kpActivePopover && !kpActivePopover.contains(e.target)) closeKnectPopover(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeKnectPopover(); });
+
+    // ==================== TASK LIFECYCLE WORKFLOWS ====================
+    function startTaskWorkflow(id, fromQuick) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || t.status !== "Pending") return;
+      t.status = "In Progress";
+      if (typeof showToast === "function") showToast("Task started successfully.");
+      render();
+      if (fromQuick && document.getElementById("drawer-quick-task")?.classList.contains("open")) openQuickTaskDrawer(id);
+      else if (document.getElementById("drawer-task-detail")?.classList.contains("open")) openTaskDetailDrawer(id);
+    }
+    function closeCompleteTaskModal() { document.getElementById("modal-complete-task")?.remove(); }
+    function confirmCompleteTask(id) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || t.status === "Completed") return;
+      t.status = "Completed";
+      t.completedBy = state.role === "super_admin" ? "Super Admin" : state.role === "manager" ? "Vikram Mehta" : CURRENT_REP;
+      t.completedAt = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      if (!t.history) t.history = [];
+      t.history.unshift({ event: "Task completed", by: t.completedBy, at: t.completedAt });
+      closeCompleteTaskModal();
+      if (typeof showToast === "function") showToast("Task marked as completed successfully.");
+      render();
+      if (document.getElementById("drawer-task-detail")?.classList.contains("open")) openTaskDetailDrawer(id);
+      if (document.getElementById("drawer-quick-task")?.classList.contains("open")) openQuickTaskDrawer(id);
+    }
+    function openCompleteTaskModal(id) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || t.status === "Completed") return;
+      closeCompleteTaskModal();
+      const bd = document.createElement("div");
+      bd.id = "modal-complete-task";
+      bd.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.42);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;";
+      bd.onclick = () => closeCompleteTaskModal();
+      bd.innerHTML = `<div onclick="event.stopPropagation();" style="width:420px;max-width:100%;background:#FFFFFF;border:1px solid var(--border-primary);border-radius:12px;box-shadow:0 20px 45px rgba(24,24,27,0.16);overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div style="font-size:15px;font-weight:700;color:var(--text-primary);">Complete Task?</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Are you sure you want to mark this task as completed?</div></div>
+          <button class="btn-secondary btn-sm" onclick="closeCompleteTaskModal()">✕</button>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px 14px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;">
+            <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);display:block;font-size:10.5px;">Task Subject</span><strong>${t.subject}</strong></div>
+            <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Current Status</span><strong>${t.status}</strong></div>
+            <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Assigned To</span><strong>${t.owner}</strong></div>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);">Once completed, this task will move to <strong>Completed</strong>.</div>
+        </div>
+        <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeCompleteTaskModal()">Cancel</button>
+          <button type="button" class="btn-primary" onclick="confirmCompleteTask('${t.id}')">Mark as Completed</button>
+        </div>
+      </div>`;
+      document.body.appendChild(bd);
+    }
+    function closeCancelTaskModal() { document.getElementById("modal-cancel-task")?.remove(); }
+    function confirmCancelTask(id) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || (t.status !== "Pending" && t.status !== "In Progress")) return;
+      const reason = (document.getElementById("cancel-task-reason")?.value || "").trim();
+      const actor = state.role === "super_admin" ? "Super Admin" : state.role === "manager" ? "Vikram Mehta" : CURRENT_REP;
+      const nowStr = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      t.status = "Cancelled"; t.cancelledBy = actor; t.cancelledAt = nowStr; if (reason) t.cancelReason = reason;
+      if (!t.history) t.history = []; t.history.unshift({ event: "Task cancelled", by: actor, at: nowStr, reason });
+      closeCancelTaskModal();
+      if (typeof showToast === "function") showToast("Task cancelled successfully.");
+      render();
+      if (document.getElementById("drawer-task-detail")?.classList.contains("open")) openTaskDetailDrawer(id);
+    }
+    function openCancelTaskModal(id) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || (t.status !== "Pending" && t.status !== "In Progress")) return;
+      closeCancelTaskModal();
+      const bd = document.createElement("div");
+      bd.id = "modal-cancel-task";
+      bd.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.42);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;";
+      bd.onclick = () => closeCancelTaskModal();
+      bd.innerHTML = `<div onclick="event.stopPropagation();" style="width:440px;max-width:100%;background:#FFFFFF;border:1px solid var(--border-primary);border-radius:12px;box-shadow:0 20px 45px rgba(24,24,27,0.16);overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div style="font-size:15px;font-weight:700;color:var(--text-primary);">Cancel Task?</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Are you sure you want to cancel this task? It will no longer be part of your active tasks.</div></div>
+          <button class="btn-secondary btn-sm" onclick="closeCancelTaskModal()">✕</button>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px 14px;background:#FFF1F2;border:1px solid var(--rose-border);border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;">
+            <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);display:block;font-size:10.5px;">Task Subject</span><strong>${t.subject}</strong></div>
+            <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Current Status</span><strong>${t.status}</strong></div>
+            <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Assigned To</span><strong>${t.owner}</strong></div>
+          </div>
+          <div><label class="form-label" style="display:block;margin-bottom:5px;">Reason for Cancellation <span style="font-weight:400;color:var(--text-muted);">(Optional)</span></label>
+          <textarea id="cancel-task-reason" class="form-control" rows="2" style="padding:10px 12px;min-height:66px;resize:vertical;" placeholder="Briefly explain why this task is being cancelled..."></textarea></div>
+        </div>
+        <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeCancelTaskModal()">Keep Task</button>
+          <button type="button" onclick="confirmCancelTask('${t.id}')" style="height:34px;padding:0 16px;border-radius:8px;border:none;background:#BE123C;color:#FFFFFF;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">Cancel Task</button>
+        </div>
+      </div>`;
+      document.body.appendChild(bd);
+    }
+    function closeReopenTaskModal() { document.getElementById("modal-reopen-task")?.remove(); }
+    function confirmReopenTask(id) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || t.status !== "Completed") return;
+      const actor = state.role === "super_admin" ? "Super Admin" : state.role === "manager" ? "Vikram Mehta" : CURRENT_REP;
+      const nowStr = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      if (!t.history) t.history = []; t.history.unshift({ event: "Task reopened", by: actor, at: nowStr });
+      t.status = "Pending";
+      closeReopenTaskModal();
+      if (typeof showToast === "function") showToast("Task reopened successfully.");
+      render();
+      if (document.getElementById("drawer-task-detail")?.classList.contains("open")) openTaskDetailDrawer(id);
+    }
+    function openReopenTaskModal(id) {
+      const t = (data.tasksList || []).find(x => x.id === id);
+      if (!t || t.status !== "Completed") return;
+      closeReopenTaskModal();
+      const bd = document.createElement("div");
+      bd.id = "modal-reopen-task";
+      bd.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.42);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;";
+      bd.onclick = () => closeReopenTaskModal();
+      bd.innerHTML = `<div onclick="event.stopPropagation();" style="width:440px;max-width:100%;background:#FFFFFF;border:1px solid var(--border-primary);border-radius:12px;box-shadow:0 20px 45px rgba(24,24,27,0.16);overflow:hidden;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><div style="font-size:15px;font-weight:700;color:var(--text-primary);">Reopen Task?</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Are you sure you want to reopen this completed task?</div></div>
+          <button class="btn-secondary btn-sm" onclick="closeReopenTaskModal()">✕</button>
+        </div>
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+          <div style="padding:12px 14px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;">
+            <div style="grid-column:1 / -1;"><span style="color:var(--text-muted);display:block;font-size:10.5px;">Task Subject</span><strong>${t.subject}</strong></div>
+            <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Current Status</span><strong>Completed</strong></div>
+            <div><span style="color:var(--text-muted);display:block;font-size:10.5px;">Assigned To</span><strong>${t.owner}</strong></div>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);">The task will return to <strong>Pending</strong> status and can be worked on again.</div>
+        </div>
+        <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeReopenTaskModal()">Keep Completed</button>
+          <button type="button" class="btn-primary" onclick="confirmReopenTask('${t.id}')">Reopen Task</button>
+        </div>
+      </div>`;
+      document.body.appendChild(bd);
+    }
+
+    // ==================== LEADS KANBAN VIEW (MATCHES DEALS KANBAN) ====================
+    let draggedLeadId = null;
+
+    function onDropLeadStatus(targetStatus) {
+      if (!draggedLeadId) return;
+      const lead = data.leads.find(l => l.id === draggedLeadId);
+      draggedLeadId = null;
+      if (!lead || lead.status === targetStatus) return;
+      if (targetStatus === "Converted") {
+        convertLead(lead.id);
+        return;
+      }
+      openStatusChangeDialog("lead", lead.id, targetStatus);
+    }
+
+    function renderLeadsKanbanHTML(leadsList) {
+      const cols = ["New", "Contacted", "Qualified", "Nurture", "Disqualified"];
+      return `
+        <div class="subtle-scroll" style="display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;align-items:flex-start;">
+          ${cols.map(status => {
+            const items = (leadsList || []).filter(l => l.status === status);
+            const totalRooms = items.reduce((sum, l) => sum + (Number(l.rooms) || 0), 0);
+            return `
+              <div
+                ondragover="event.preventDefault();this.style.borderColor='var(--cta-dark)';this.style.background='var(--bg-secondary)';"
+                ondragleave="this.style.borderColor='var(--border-primary)';this.style.background='var(--bg-app)';"
+                ondrop="this.style.borderColor='var(--border-primary)';this.style.background='var(--bg-app)';onDropLeadStatus('${status}');"
+                style="min-width:272px;max-width:272px;background:var(--bg-app);border:1.5px solid var(--border-primary);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;transition:border-color 0.15s ease,background 0.15s ease;">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px 8px;border-bottom:1px solid var(--border-primary);">
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    ${badgeForLeadStatus(status)}
+                    <span class="nav-badge tabular-nums">${items.length}</span>
+                  </div>
+                  <span style="font-size:10.5px;color:var(--text-muted);font-weight:600;" class="tabular-nums">${totalRooms} rooms</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;min-height:100px;">
+                  ${items.length ? items.map(l => {
+                    const initials = (l.owner || "?").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                    return `
+                      <div draggable="true"
+                        ondragstart="draggedLeadId='${l.id}';this.style.opacity='0.45';"
+                        ondragend="this.style.opacity='1';"
+                        onclick="openQuickLeadDrawer('${l.id}')"
+                        style="background:#FFFFFF;border:1px solid var(--border-primary);border-radius:10px;padding:12px;cursor:grab;display:flex;flex-direction:column;gap:7px;transition:border-color 0.15s,box-shadow 0.15s,opacity 0.15s;"
+                        onmouseover="this.style.borderColor='var(--cta-dark)';this.style.boxShadow='0 4px 12px rgba(24,24,27,0.06)';"
+                        onmouseout="this.style.borderColor='var(--border-primary)';this.style.boxShadow='none';">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                          <div style="font-size:13px;font-weight:700;color:var(--text-primary);line-height:1.3;">${l.hotel}</div>
+                          ${status === "Qualified" ? `<button type="button" class="btn-primary btn-sm" style="height:22px;padding:0 7px;font-size:10.5px;flex-shrink:0;" onclick="event.stopPropagation();convertLead('${l.id}');">Convert</button>` : ""}
+                        </div>
+                        <div style="font-size:11.5px;color:var(--text-muted);">${l.contact || "—"} · <span class="tabular-nums">${l.rooms || 0} rooms</span></div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;padding-top:7px;border-top:1px solid var(--border-primary);font-size:11px;">
+                          <span style="padding:2px 7px;border-radius:999px;background:var(--bg-app);border:1px solid var(--border-primary);color:var(--text-secondary);font-weight:500;">${l.source || "Direct"}</span>
+                          <span style="display:inline-flex;align-items:center;gap:5px;color:var(--text-primary);font-weight:600;">
+                            <span style="width:20px;height:20px;border-radius:999px;background:var(--bg-secondary);color:var(--cta-dark);font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">${initials}</span>
+                            ${l.owner || "—"}
+                          </span>
+                        </div>
+                      </div>
+                    `;
+                  }).join("") : `
+                    <div style="padding:20px 10px;border:1px dashed var(--border-control);border-radius:8px;text-align:center;font-size:11.5px;color:var(--text-muted);">
+                      Drop leads here
+                    </div>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
     }
 
     render();
