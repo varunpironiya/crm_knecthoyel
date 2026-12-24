@@ -3103,14 +3103,12 @@
 
     function changeLeadStatus(id, newStatus) {
       const lead = data.leads.find(l => l.id === id);
-      if (!lead) return;
-      if (newStatus === "Disqualified") {
-        const reason = prompt("Please enter a disqualification reason for " + lead.hotel + ":");
-        if (!reason || !reason.trim()) return;
-        lead.disqualifyReason = reason.trim();
+      if (!lead || lead.status === newStatus) return;
+      if (newStatus === "Converted") {
+        convertLead(id);
+        return;
       }
-      lead.status = newStatus;
-      render();
+      openStatusChangeDialog("lead", id, newStatus);
     }
 
     function convertLead(id) {
@@ -3383,7 +3381,7 @@
                 </div>
                 <div class="lead-card-actions" onclick="event.stopPropagation();">
                   <button class="btn-secondary btn-sm" onclick="openLeadDetail('${l.id}')">View Details</button>
-                  <button class="btn-secondary btn-sm" onclick="alert('Log activity for ${l.hotel}')">Log Activity</button>
+                  <button class="btn-secondary btn-sm" onclick="openLogActivityDrawer({ relatedType: 'Lead', relatedId: '${l.id}', relatedName: '${(l.hotel || '').replace(/'/g, "\\'")}', assignedTo: '${(l.owner || '').replace(/'/g, "\\'")}' })">Log Activity</button>
                   ${l.status === "Qualified" ? `<button class="btn-primary btn-sm" style="height:28px;" onclick="convertLeadWithCheck('${l.id}')">Convert Lead</button>` : ""}
                 </div>
               </div>
@@ -5369,7 +5367,7 @@
             <button class="btn-secondary" onclick="editAccountPrompt('${a.id}')"><i data-lucide="pencil" style="width:13px;height:13px;"></i> Edit Account</button>
             <button type="button" class="btn-secondary" style="width:36px;padding:0;justify-content:center;" title="More Actions" onclick="openActionMenu(event, [
               { label: 'Change Owner', onClick: () => changeAccountOwnerPrompt('${a.id}') },
-              { label: 'Change Status', onClick: () => changeAccountStatusPrompt('${a.id}') }
+              { label: 'Change Status', onClick: () => openChangeAccountStatusModal('${a.id}') }
             ])">⋮</button>
           </div>
         </div>
@@ -5410,7 +5408,7 @@
                   <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:3px;">Account Status</div>
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                     ${badgeForAccountStatus(a.status)}
-                    <button class="btn-secondary btn-sm" style="height:24px;padding:0 8px;font-size:11px;" onclick="changeAccountStatusPrompt('${a.id}')">Change</button>
+                    <button class="btn-secondary btn-sm" style="height:24px;padding:0 8px;font-size:11px;" onclick="openChangeAccountStatusModal('${a.id}')">Change</button>
                   </div>
                 </div>
               </div>
@@ -5443,7 +5441,7 @@
                 <button class="btn-secondary btn-sm" style="justify-content:center;padding:0 6px;font-size:11px;" title="Add Contact" onclick="addAccountContactPrompt('${a.id}')"><i data-lucide="user-plus" style="width:12px;height:12px;"></i> Contact</button>
                 <button class="btn-secondary btn-sm" style="justify-content:center;padding:0 6px;font-size:11px;" title="Create Deal" onclick="addAccountDealPrompt('${a.id}')"><i data-lucide="briefcase" style="width:12px;height:12px;"></i> Deal</button>
                 <button class="btn-secondary btn-sm" style="justify-content:center;padding:0 6px;font-size:11px;" title="Log Activity" onclick="logAccountActivityPrompt('${a.id}')"><i data-lucide="plus-circle" style="width:12px;height:12px;"></i> Activity</button>
-                <button class="btn-secondary btn-sm" style="justify-content:center;padding:0 6px;font-size:11px;" title="Schedule Follow-up" onclick="const t=prompt('Follow-up Task:','Follow up on PMS proposal');if(t){const d=prompt('Due Date & Time:','2026-12-18 11:00 AM');if(d){data.accounts.find(x=>x.id==='${a.id}').nextFollowUpTask=t;data.accounts.find(x=>x.id==='${a.id}').nextFollowUpDate=d;render();}}"><i data-lucide="calendar-plus" style="width:12px;height:12px;"></i> Follow-up</button>
+                <button class="btn-secondary btn-sm" style="justify-content:center;padding:0 6px;font-size:11px;" title="Schedule Follow-up" onclick="openCreateTaskDrawer({ type: 'Follow-up', subject: 'Follow up: ${(a.name || '').replace(/'/g, "\\'")}', relatedType: 'Account', relatedId: '${a.id}', relatedName: '${(a.name || '').replace(/'/g, "\\'")}', assignedTo: '${(a.owner || '').replace(/'/g, "\\'")}' })"><i data-lucide="calendar-plus" style="width:12px;height:12px;"></i> Follow-up</button>
               </div>
             </div>
           </div>`}
@@ -5939,12 +5937,12 @@
                     <td>${badgeForAccountStatus(c.acc.status)}</td>
                     <td class="tabular-nums">${c.activeDeals}</td>
                     <td>${c.acc.owner}</td>
-                    <td>${c.isPrimary ? `<span class="badge badge-sky">Primary</span>` : `<button class="btn-secondary btn-sm" style="height:22px;padding:0 7px;font-size:10.5px;" onclick="setPrimaryContact('${c.id}')">Set Primary</button>`}</td>
+                    <td>${c.isPrimary ? `<span class="badge badge-sky">Primary</span>` : `<button class="btn-secondary btn-sm" style="height:22px;padding:0 7px;font-size:10.5px;" onclick="setPrimaryContactWithConfirm('${c.id}')">Set Primary</button>`}</td>
                     <td>
                       <button type="button" class="btn-secondary btn-sm" style="width:28px;height:28px;padding:0;justify-content:center;" title="Actions" onclick="openActionMenu(event, [
                         { label: 'View Contact', onClick: () => openContactDetail('${c.id}') },
                         { label: 'Edit Contact', onClick: () => editContactPrompt('${c.id}') },
-                        { label: 'Set as Primary', onClick: () => setPrimaryContact('${c.id}') },
+                        { label: 'Set as Primary', onClick: () => setPrimaryContactWithConfirm('${c.id}') },
                         { label: 'Change Owner', onClick: () => changeAccountOwnerPrompt('${c.acc.id}') }
                       ])">⋮</button>
                     </td>
@@ -6088,7 +6086,7 @@
             <div class="card">
               <div class="card-header" style="margin-bottom:8px;">
                 <div class="card-title">Next Follow-up</div>
-                <button class="btn-secondary btn-sm" onclick="const t=prompt('Follow-up Task:','Follow up with ${c.name}');if(t){const d=prompt('Due Date & Time:','2026-12-18 02:00 PM');if(d){data.contacts.find(x=>x.id==='${c.id}').nextFollowUpTask=t;data.contacts.find(x=>x.id==='${c.id}').nextFollowUpDate=d;render();}}">Schedule</button>
+                <button class="btn-secondary btn-sm" onclick="openCreateTaskDrawer({ type: 'Follow-up', subject: 'Follow up: ${(c.name || '').replace(/'/g, "\\'")}', relatedType: 'Contact', relatedId: '${c.id}', relatedName: '${(c.name || '').replace(/'/g, "\\'")}', assignedTo: '${(c.owner || '').replace(/'/g, "\\'")}' })">Schedule</button>
               </div>
               <div style="font-size:12px;display:flex;flex-direction:column;gap:4px;">
                 <div><strong>${c.nextFollowUpTask || "Follow up on PMS demo feedback"}</strong></div>
@@ -6191,14 +6189,8 @@
 
     function changeDealStage(id, newStage) {
       const d = data.deals.find(x => x.id === id);
-      if (!d) return;
-      if (newStage === "Closed Lost") {
-        const reason = prompt(`Please enter a Closed Lost reason for "${d.hotel} – KnectHotel":`);
-        if (!reason || !reason.trim()) return;
-        d.lostReason = reason.trim();
-      }
-      d.stage = newStage;
-      render();
+      if (!d || d.stage === newStage) return;
+      openStatusChangeDialog("deal", id, newStage);
     }
 
     function editDealPrompt(id) {
@@ -6604,7 +6596,7 @@
                         <td class="tabular-nums">${d.closeDate || "2026-12-30"}</td>
                         <td>
                           <button type="button" class="btn-secondary btn-sm" style="width:28px;height:28px;padding:0;justify-content:center;" title="Actions" onclick="openActionMenu(event, [
-                            { label: 'View Deal', onClick: () => openDetail('${d.hotel} – KnectHotel','${d.contact}','Stage: ${d.stage}','Config: ${cfg} | Est. Monthly: ${formatINR(d.value)}') },
+                            { label: 'View Details', onClick: () => openQuickDealDrawer('${d.id}') },
                             { label: 'Edit Deal', onClick: () => editDealPrompt('${d.id}') },
                             { label: 'Change Owner', onClick: () => changeDealOwnerPrompt('${d.id}') }
                           ])">⋮</button>
@@ -6906,23 +6898,7 @@
       if (!id) return;
       const d = data.deals.find(x => x.id === id);
       if (!d || d.stage === targetStage) return;
-      if (targetStage === "Closed Won") {
-        if (!confirm(`Confirm marking "${d.hotel} – KnectHotel" as Closed Won?`)) return;
-        d.closedDate = "2026-12-15";
-      } else if (targetStage === "Closed Lost") {
-        const reasons = ["Pricing too high", "Competitor selected", "No response", "Project postponed", "Requirements not met", "Budget unavailable", "Not interested", "Other"];
-        const reason = prompt("Select Closed Lost reason:\n" + reasons.join(", "), "Pricing too high");
-        if (!reason || !reason.trim()) return;
-        const notes = prompt("Additional loss notes (optional):", "") || "";
-        d.lostReason = reason.trim();
-        d.lostNotes = notes;
-        d.closedDate = "2026-12-15";
-      }
-      const prev = d.stage;
-      d.stage = targetStage;
-      if (!d.timeline) d.timeline = [];
-      d.timeline.unshift({ type: "Stage Change", desc: `Moved from ${prev} to ${targetStage}`, user: state.role === "rep" ? CURRENT_REP : "Vikram Mehta", time: "Just now", system: true });
-      render();
+      openStatusChangeDialog("deal", d.id, targetStage);
     }
 
     function openQuickDealDrawer(id) {
@@ -15917,6 +15893,307 @@
           }).join("")}
         </div>
       `;
+    }
+
+    // ==================== REUSABLE STATUS CHANGE DIALOG (LEADS & DEALS) ====================
+    let statusDialogState = null;
+
+    function getStatusDialogMeta(entityType, newStatus) {
+      if (entityType === "lead") {
+        if (newStatus === "Disqualified") return { label: "Disqualification Reason", placeholder: "Explain why this lead is disqualified...", required: true };
+        if (newStatus === "Lost") return { label: "Loss Reason", placeholder: "Explain why this lead was lost...", required: true };
+        if (newStatus === "Contacted") return { label: "Interaction Notes", placeholder: "Summarize the call, email, or outreach interaction...", required: false };
+        if (newStatus === "Qualified") return { label: "Qualification Details", placeholder: "Note budget, authority, room count, or demo readiness...", required: false };
+        return { label: "Reason / Notes", placeholder: "Add context for this status change (optional)...", required: false };
+      } else {
+        if (newStatus === "Closed Lost" || newStatus === "Lost") return { label: "Loss Reason", placeholder: "Explain why this deal was lost...", required: true };
+        if (newStatus === "Proposal Sent" || newStatus === "Negotiation" || newStatus === "Qualified") return { label: "Progress Notes", placeholder: "Share relevant stage progress or next steps...", required: false };
+        return { label: "Reason / Notes", placeholder: "Add context for this stage change (optional)...", required: false };
+      }
+    }
+
+    function openStatusChangeDialog(entityType, recordId, newStatus) {
+      const rec = entityType === "lead"
+        ? data.leads.find(l => l.id === recordId)
+        : data.deals.find(d => d.id === recordId);
+      if (!rec) return;
+      statusDialogState = {
+        entityType,
+        recordId,
+        recordName: rec.hotel + (entityType === "deal" ? " – KnectHotel" : ""),
+        currentStatus: entityType === "lead" ? rec.status : rec.stage,
+        newStatus,
+        notes: "",
+        createFollowUp: false,
+        taskTitle: `Follow up: ${rec.hotel}`,
+        taskDueDate: "2026-12-26",
+        taskAssignee: rec.owner || "Ananya Rao",
+        error: ""
+      };
+      renderStatusChangeDialog();
+    }
+
+    function closeStatusChangeDialog() {
+      statusDialogState = null;
+      document.getElementById("modal-status-change-backdrop")?.remove();
+    }
+
+    function confirmStatusChange() {
+      const st = statusDialogState;
+      if (!st) return;
+      const meta = getStatusDialogMeta(st.entityType, st.newStatus);
+      const notes = (st.notes || "").trim();
+      if (meta.required && !notes) {
+        st.error = `${meta.label} is required.`;
+        renderStatusChangeDialog();
+        return;
+      }
+      if (st.createFollowUp && (!(st.taskTitle || "").trim() || !st.taskDueDate)) {
+        st.error = "Please enter a task title and due date for the follow-up task.";
+        renderStatusChangeDialog();
+        return;
+      }
+
+      const actor = state.role === "super_admin" ? "Super Admin" : state.role === "manager" ? "Vikram Mehta" : CURRENT_REP;
+      const nowLabel = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+      if (st.entityType === "lead") {
+        const lead = data.leads.find(l => l.id === st.recordId);
+        if (!lead) return;
+        if (st.newStatus === "Disqualified") lead.disqualifyReason = notes;
+        if (st.newStatus === "Lost") lead.lostReason = notes;
+        lead.status = st.newStatus;
+      } else {
+        const deal = data.deals.find(d => d.id === st.recordId);
+        if (!deal) return;
+        if (st.newStatus === "Closed Lost" || st.newStatus === "Lost") deal.lostReason = notes;
+        deal.stage = st.newStatus;
+      }
+
+      if (Array.isArray(data.activities)) {
+        data.activities.unshift({
+          id: "ACT-" + Date.now(),
+          type: "Status Change",
+          subject: `Status changed: ${st.currentStatus} → ${st.newStatus}`,
+          hotel: st.recordName.replace(" – KnectHotel", ""),
+          owner: actor,
+          date: nowLabel,
+          notes: notes || "No additional notes provided.",
+          status: "Completed"
+        });
+      }
+
+      if (st.createFollowUp && Array.isArray(data.followUps)) {
+        data.followUps.unshift({
+          id: "FU-" + Date.now(),
+          title: st.taskTitle.trim(),
+          hotel: st.recordName.replace(" – KnectHotel", ""),
+          due: st.taskDueDate,
+          owner: st.taskAssignee,
+          bucket: "Upcoming",
+          priority: "Medium"
+        });
+      }
+
+      closeStatusChangeDialog();
+      if (typeof showToast === "function") {
+        showToast(`Status updated to ${st.newStatus}${st.createFollowUp ? " and follow-up task created." : "."}`);
+      }
+      render();
+    }
+
+    function renderStatusChangeDialog() {
+      document.getElementById("modal-status-change-backdrop")?.remove();
+      const st = statusDialogState;
+      if (!st) return;
+
+      const isLead = st.entityType === "lead";
+      const meta = getStatusDialogMeta(st.entityType, st.newStatus);
+      const badgeFn = isLead ? badgeForLeadStatus : badgeForDealStage;
+      const owners = ["Ananya Rao", "Rahul Sharma", "Priya Verma", "Amit Kumar", "Neha Singh", "Rohan Desai"];
+
+      const bd = document.createElement("div");
+      bd.id = "modal-status-change-backdrop";
+      bd.style.cssText = "position:fixed;inset:0;background:rgba(24,24,27,0.42);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px;";
+      bd.onclick = () => closeStatusChangeDialog();
+      bd.innerHTML = `
+        <div onclick="event.stopPropagation();" style="width:480px;max-width:100%;background:#FFFFFF;border:1px solid var(--border-primary);border-radius:12px;box-shadow:0 20px 45px rgba(24,24,27,0.16);overflow:hidden;display:flex;flex-direction:column;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border-primary);display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:var(--text-primary);">${isLead ? "Update Lead Status" : "Update Deal Status"}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${st.recordName}</div>
+            </div>
+            <button class="btn-secondary btn-sm" onclick="closeStatusChangeDialog()">✕</button>
+          </div>
+
+          <div style="padding:16px 20px;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;flex-wrap:wrap;">
+              ${badgeFn(st.currentStatus)}
+              <span style="color:var(--text-muted);font-weight:700;">→</span>
+              ${badgeFn(st.newStatus)}
+            </div>
+
+            <div>
+              <label class="form-label" style="display:block;margin-bottom:5px;">${meta.label} ${meta.required ? `<span style="color:#BE123C;">*</span>` : `<span style="font-weight:400;color:var(--text-muted);">(Optional)</span>`}</label>
+              <textarea class="form-control" rows="3" style="padding:10px 12px;min-height:74px;resize:vertical;" placeholder="${meta.placeholder}" oninput="statusDialogState.notes=this.value;statusDialogState.error='';">${st.notes}</textarea>
+            </div>
+
+            <div style="border-top:1px solid var(--border-primary);padding-top:12px;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text-primary);cursor:pointer;">
+                <input type="checkbox" ${st.createFollowUp ? "checked" : ""} onchange="statusDialogState.createFollowUp=this.checked;renderStatusChangeDialog();" style="accent-color:var(--cta-dark);" />
+                <span>Create a follow-up task</span>
+              </label>
+              ${st.createFollowUp ? `
+                <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;padding:10px 12px;background:var(--bg-app);border:1px solid var(--border-primary);border-radius:8px;">
+                  <div>
+                    <label class="form-label">Task Title <span style="color:#BE123C;">*</span></label>
+                    <input type="text" class="form-control" value="${st.taskTitle}" oninput="statusDialogState.taskTitle=this.value;" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div>
+                      <label class="form-label">Due Date <span style="color:#BE123C;">*</span></label>
+                      <input type="date" class="form-control" value="${st.taskDueDate}" onchange="statusDialogState.taskDueDate=this.value;" />
+                    </div>
+                    <div>
+                      <label class="form-label">Assignee</label>
+                      <select class="form-control" onchange="statusDialogState.taskAssignee=this.value;">
+                        ${owners.map(o => `<option value="${o}" ${st.taskAssignee === o ? "selected" : ""}>${o}</option>`).join("")}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+
+            ${st.error ? `<div class="field-err" style="display:block;margin-top:-6px;">${st.error}</div>` : ""}
+          </div>
+
+          <div style="padding:12px 20px;border-top:1px solid var(--border-primary);display:flex;justify-content:flex-end;gap:8px;background:#FFFFFF;">
+            <button type="button" class="btn-secondary" onclick="closeStatusChangeDialog()">Cancel</button>
+            <button type="button" class="btn-primary" onclick="confirmStatusChange()">Update Status</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(bd);
+    }
+
+    function closeAccountWorkflowModal() {
+      const existing = document.getElementById('accountWorkflowModalOverlay');
+      if (existing) existing.remove();
+    }
+
+    function openChangeAccountStatusModal(accountId) {
+      const a = data.accounts.find(x => x.id === accountId);
+      if (!a) return;
+      closeAccountWorkflowModal();
+      const overlay = document.createElement('div');
+      overlay.id = 'accountWorkflowModalOverlay';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.45);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px;';
+      overlay.onclick = (e) => { if (e.target === overlay) closeAccountWorkflowModal(); };
+      overlay.dataset.selectedStatus = a.status;
+      renderChangeAccountStatusModal(overlay, a);
+      document.body.appendChild(overlay);
+    }
+
+    function renderChangeAccountStatusModal(overlay, a) {
+      const selected = overlay.dataset.selectedStatus || a.status;
+      const isChanged = selected !== a.status;
+      const currentLabel = a.status === 'Active Customer' ? 'Customer' : a.status;
+      const options = [
+        { value: 'Prospect', label: 'Prospect', desc: 'Potential hotel customer.' },
+        { value: 'Active Customer', label: 'Customer', desc: 'Hotel has become an active customer.' },
+        { value: 'Inactive', label: 'Inactive', desc: 'Account is no longer actively managed.' }
+      ];
+
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:460px;background:#ffffff;border-radius:12px;border:1px solid var(--border-primary,#e2e8f0);box-shadow:0 20px 25px -5px rgba(15,23,42,0.12),0 8px 10px -6px rgba(15,23,42,0.08);overflow:hidden;" onclick="event.stopPropagation()">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--border-primary,#e2e8f0);">
+            <div>
+              <h3 style="margin:0;font-size:16px;font-weight:700;color:#0f172a;line-height:1.3;">Change Account Status</h3>
+              <p style="margin:3px 0 0;font-size:12.5px;color:#64748b;">Update the current lifecycle status of this account.</p>
+            </div>
+            <button onclick="closeAccountWorkflowModal()" style="background:none;border:none;color:#64748b;cursor:pointer;padding:4px;border-radius:6px;line-height:1;font-size:16px;" aria-label="Close">✕</button>
+          </div>
+          <div style="padding:14px 20px 16px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+              <span style="font-size:12px;font-weight:600;color:#475569;">Current Status</span>
+              <span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:9999px;font-size:11.5px;font-weight:600;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">${currentLabel}</span>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:600;color:#334155;margin-bottom:8px;">Select New Status</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${options.map(opt => {
+                  const isSel = selected === opt.value;
+                  return `
+                    <div data-status-opt="${opt.value}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1.5px solid ${isSel ? '#f97316' : '#e2e8f0'};background:${isSel ? '#fffaf5' : '#ffffff'};cursor:pointer;transition:all 0.15s ease;">
+                      <div style="width:16px;height:16px;border-radius:9999px;border:1.5px solid ${isSel ? '#f97316' : '#cbd5e1'};display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#ffffff;">
+                        ${isSel ? '<div style="width:8px;height:8px;border-radius:9999px;background:#f97316;"></div>' : ''}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:1px;">
+                        <span style="font-size:13px;font-weight:600;color:#0f172a;">${opt.label}</span>
+                        <span style="font-size:12px;color:#64748b;">${opt.desc}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px;background:#f8fafc;border-top:1px solid var(--border-primary,#e2e8f0);">
+            <button class="btn-secondary btn-sm" onclick="closeAccountWorkflowModal()">Cancel</button>
+            <button class="btn-primary btn-sm" ${isChanged ? '' : 'disabled'} style="${isChanged ? '' : 'opacity:0.5;cursor:not-allowed;'}" onclick="confirmChangeAccountStatus('${a.id}')">Update Status</button>
+          </div>
+        </div>
+      `;
+
+      overlay.querySelectorAll('[data-status-opt]').forEach(el => {
+        el.onclick = () => {
+          overlay.dataset.selectedStatus = el.getAttribute('data-status-opt');
+          renderChangeAccountStatusModal(overlay, a);
+        };
+      });
+    }
+
+    function confirmChangeAccountStatus(accountId) {
+      const overlay = document.getElementById('accountWorkflowModalOverlay');
+      if (!overlay) return;
+      const newStatus = overlay.dataset.selectedStatus;
+      const a = data.accounts.find(x => x.id === accountId);
+      if (!a || !newStatus || newStatus === a.status) return;
+
+      if (newStatus === 'Inactive') {
+        closeAccountWorkflowModal();
+        if (typeof openMarkAccountInactiveModal === 'function') {
+          openMarkAccountInactiveModal(accountId);
+        } else {
+          const prev = a.status;
+          a.previousStatus = prev;
+          a.status = 'Inactive';
+          if (!Array.isArray(a.activityHistory)) a.activityHistory = [];
+          a.activityHistory.unshift({
+            type: 'Status Change',
+            summary: `Status changed from ${prev} to Inactive`,
+            by: CURRENT_REP || 'Super Admin',
+            date: new Date().toISOString().slice(0, 10)
+          });
+          showToast('Account marked as Inactive.');
+          render();
+        }
+        return;
+      }
+
+      const prev = a.status;
+      a.status = newStatus;
+      if (!Array.isArray(a.activityHistory)) a.activityHistory = [];
+      a.activityHistory.unshift({
+        type: 'Status Change',
+        summary: `Status changed from ${prev} to ${newStatus}`,
+        by: CURRENT_REP || 'Super Admin',
+        date: new Date().toISOString().slice(0, 10)
+      });
+      closeAccountWorkflowModal();
+      showToast(`Account status updated to ${newStatus === 'Active Customer' ? 'Customer' : newStatus}.`);
+      render();
     }
 
     render();
